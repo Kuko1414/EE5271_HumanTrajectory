@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -e
+cd "$(dirname "$0")/.."
+mkdir -p .runtime/{sort,pedestrian}
+base=https://raw.githubusercontent.com
+sort_url="$base/abewley/sort/2236dff5019565958b84df7d871d41cc1db58ac7"
+curl -fsSL "$sort_url/sort.py" -o .runtime/sort/upstream.py
+# Use the tracker library without upstream's Tk/Matplotlib MOT demo.
+sed -e '/^import matplotlib/d' -e '/^matplotlib.use/d' -e '/^from skimage/d' \
+    -e '/^def parse_args()/,$d' .runtime/sort/upstream.py > .runtime/sort/sort.py
+curl -fsSL "$sort_url/LICENSE" -o .runtime/sort/LICENSE
+ped="$base/cyberbotics/webots/R2025a/projects/humans/pedestrian/protos"
+curl -fsSL "$ped/Pedestrian.proto" -o .runtime/pedestrian/Pedestrian.proto
+sed -n 's/^EXTERNPROTO "\(.*\)"/\1/p' .runtime/pedestrian/Pedestrian.proto |
+  while read -r name; do curl -fsSL "$ped/$name" -o ".runtime/pedestrian/$name"; done
+curl -fsSL "$base/cyberbotics/webots/R2025a/projects/appearances/protos/textures/parquetry/light_strip_parquetry_base_color.jpg" -o .runtime/pedestrian/parquet.jpg
+exec scripts/container -c '
+  set -e
+  source /opt/ros/humble/setup.bash
+  python3 -m pip install --disable-pip-version-check --no-deps --upgrade --target .runtime/sort filterpy==1.4.5
+  cd .runtime
+  colcon build --base-paths /project/ros --cmake-args -DBUILD_TESTING=OFF
+'

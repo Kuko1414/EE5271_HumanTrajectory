@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -e
+cd "$(dirname "$0")/.."
+exec scripts/container -c '
+  set -e
+  source /opt/ros/humble/setup.bash
+  source .runtime/install/setup.bash
+  export PYTHONPATH="/project:/project/.runtime/sort:$PYTHONPATH"
+  export WEBOTS_HOME=/usr/local/webots
+  export SCENE="$1" POLICY="$2" RECORD="$3" RUN_DIR="/project/$4"
+  mkdir -p "$RUN_DIR"
+  python3 -m follow.node "$POLICY" &
+  read -r display < <(Xvfb -displayfd 1 -screen 0 1024x768x24 -nolisten tcp)
+  export DISPLAY=":$display"
+  "$WEBOTS_HOME/webots" --batch --mode=fast --minimize --no-rendering --stdout --stderr /project/sim/worlds/follow.wbt &
+  exec "$WEBOTS_HOME/webots-controller" --protocol=tcp --ip-address=127.0.0.1 --port=1234 --robot-name=follower /project/sim/controllers/trial/trial.py
+' _ "${1:-pilot}" "${2:-M2}" "${3:-1}" "${4:-runs/$(date +%Y%m%d-%H%M%S-%N)-${1:-pilot}-${2:-M2}}"

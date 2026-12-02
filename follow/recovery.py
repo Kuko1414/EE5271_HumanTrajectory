@@ -1,0 +1,76 @@
+from collections import deque
+from math import atan, tan
+
+from .settings import FRONT_STOP, HORIZONTAL_FOV, TARGET_HEIGHT
+
+
+class Recovery:
+    def __init__(self, policy):
+        self.policy = policy
+        self.history = deque(maxlen=6)
+        self.state = "WAIT"
+        self.acquired = False
+        self.missing_since = None
+        self.confirm_frames = 0
+        self.confirm_id = None
+        self.first_sign = 1
+        self.reversed = False
+
+    def search_direction(self, yaw):
+        if self.policy == "M1":
+            return 1
+        first_t, first_bearing = self.history[0]
+        last_t, last_bearing = self.history[-1]
+        velocity = (last_bearing - first_bearing) / (last_t - first_t) if last_t > first_t else 0
+        return 1 if last_bearing + 0.4 * velocity >= yaw else -1
+
+    def step(self, t, yaw, clearance, track, width, height):
+        linear = angular = 0.0
+        if track is not None:
+            x1, y1, x2, y2, identity = track
+            error = 0.5 - (x1 + x2) / (2 * width)     # Left of centre is positive.
+            bearing = atan(2 * error * tan(HORIZONTAL_FOV / 2))
+            if self.state != "FOLLOW":
+                if self.confirm_frames == 0 or identity != self.confirm_id:
+                    self.confirm_start = t
+                    self.confirm_frames = 0
+                self.confirm_id = identity
+                self.confirm_frames += 1
+                self.state = "CONFIRM"
+                if self.confirm_frames >= 3 and t - self.confirm_start >= 0.2:
+                    self.state = "FOLLOW"
+                    self.acquired = True
+                    self.missing_since = None
+                    self.history.clear()
+            if self.state == "FOLLOW":
+                self.history.append((t, yaw + bearing))
+                angular = max(-0.16, min(0.16, 1.3 * bearing))
+                size_error = TARGET_HEIGHT - (y2 - y1) / height
+                if size_error > 0.015 and abs(error) < 0.25 and clearance >= FRONT_STOP:
+                    linear = min(0.22, 3.2 * size_error)
+            return self.state, linear, angular
+
+        self.confirm_frames = 0
+        self.state = "WAIT"
+        if not self.acquired:
+            return self.state, linear, angular
+        if self.missing_since is None:
+            self.missing_since = t
+            self.origin = yaw
+            self.first_sign = self.search_direction(yaw)
+            self.reversed = False
+            self.finished_scan = False
+        age = t - self.missing_since
+        if age >= 8.0:
+            self.state = "TIMEOUT"
+        elif age >= 0.36 and self.policy != "M0":
+            offset = (yaw - self.origin) * self.first_sign
+            if offset >= 0.88:
+                self.reversed = True
+            self.finished_scan |= self.reversed and offset <= -0.88
+            if self.finished_scan:
+                self.state = "TIMEOUT"
+            else:
+                self.state = "SEARCH"
+                angular = 0.55 * self.first_sign * (-1 if self.reversed else 1)
+        return self.state, linear, angular

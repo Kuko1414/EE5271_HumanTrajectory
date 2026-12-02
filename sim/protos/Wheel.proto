@@ -1,0 +1,28 @@
+#VRML_SIM R2025a utf8
+PROTO Wheel [
+  field SFVec3f anchor 0 0 0
+  field SFString motorName "motor"
+  field SFString encoderName "encoder"
+]
+{
+  HingeJoint {
+    jointParameters HingeJointParameters { axis 0 1 0 anchor IS anchor }
+    device [
+      RotationalMotor { name IS motorName maxVelocity 9 }
+      PositionSensor { name IS encoderName }
+    ]
+    endPoint Solid {
+      translation IS anchor
+      rotation 1 0 0 1.5708
+      name IS motorName
+      children [
+        Shape {
+          appearance PBRAppearance { baseColor 0.09 0.09 0.1 roughness 1 metalness 0 }
+          geometry DEF TIRE Cylinder { radius 0.045 height 0.025 }
+        }
+      ]
+      boundingObject USE TIRE
+      physics Physics { density -1 mass 0.06 }
+    }
+  }
+}

@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+set -e
+cd "$(dirname "$0")/.."
+mounts=()
+# This ARM workstation runs the existing amd64 teaching image through FEX.
+if [[ $(uname -m) == aarch64 ]]; then
+  for path in /lib/aarch64-linux-gnu /lib/ld-linux-aarch64.so.1 /usr/bin/FEX /usr/bin/FEXServer; do
+    mounts+=(-v "$path:$path:ro")
+  done
+  mounts+=(-e FEX_ROOTFS=/ -e FEX_APP_DATA_LOCATION=/tmp/fex-data/)
+fi
+mkdir -p .runtime/home
+exec docker run --rm --init --platform linux/amd64 \
+  --user "$(id -u):$(id -g)" -e HOME=/project/.runtime/home -e USER=student \
+  --tmpfs /tmp/.X11-unix:mode=1777 -e ALSOFT_DRIVERS=null \
+  -e OPENBLAS_NUM_THREADS=1 -e OMP_NUM_THREADS=2 -e LP_NUM_THREADS=2 \
+  -e LIBGL_ALWAYS_SOFTWARE=1 -e ROS_LOCALHOST_ONLY=1 -e PYTHONDONTWRITEBYTECODE=1 \
+  "${mounts[@]}" -v "$PWD:/project" -w /project \
+  --entrypoint /bin/bash tmp-user-ros-lab:humble-r2025a "$@"

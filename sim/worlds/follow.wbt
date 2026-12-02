@@ -1,0 +1,77 @@
+#VRML_SIM R2025a utf8
+EXTERNPROTO "../protos/Wheel.proto"
+EXTERNPROTO "../../.runtime/pedestrian/Pedestrian.proto"
+
+DEF WORLD WorldInfo {
+  basicTimeStep 40
+  randomSeed 5271
+  contactProperties [ ContactProperties { material1 "skid" coulombFriction [ 0.01 ] } ]
+}
+Viewpoint { orientation 0.27 0.52 0.81 2.31 position 6 -6 4 }
+Background { skyColor [ 0.67 0.76 0.84 ] }
+DirectionalLight { direction 0.9 -0.6 -0.7 intensity 1.8 castShadows FALSE }
+DEF FLOOR Solid {
+  name "floor"
+  translation 3 0 -0.05
+  children [ Shape {
+    appearance PBRAppearance { baseColorMap ImageTexture { url "../../.runtime/pedestrian/parquet.jpg" }
+      textureTransform TextureTransform { scale 12 10 } roughness 1 metalness 0 }
+    geometry DEF SLAB Box { size 18 16 0.1 }
+  } ]
+  boundingObject USE SLAB
+}
+Pose {
+  translation 10 0 2
+  children [ Shape {
+    appearance PBRAppearance { baseColor 0.70 0.72 0.70 metalness 0 roughness 1 }
+    geometry Box { size 0.1 16 4 }
+  } ]
+}
+DEF SCREEN Solid {
+  name "screen"
+  translation 1.6 5 1.1
+  children [ Shape {
+    appearance PBRAppearance { baseColor 0.21 0.36 0.48 roughness 1 metalness 0 }
+    geometry DEF PANEL Box { size 0.06 1.5 2.2 }
+  } ]
+  boundingObject USE PANEL
+}
+DEF PERSON Pedestrian {
+  translation 2.65 0 1.27
+  controller "<none>"
+  controllerArgs [ "animated" ]
+  enableBoundingObject TRUE
+}
+DEF BASE Robot {
+  name "follower"
+  supervisor TRUE
+  controller "<extern>"
+  children [
+    Shape {
+      appearance PBRAppearance { baseColor 0.14 0.40 0.42 roughness 1 metalness 0 }
+      geometry Box { size 0.22 0.16 0.08 }
+    }
+    Camera {
+      name "rgb"
+      translation 0.04 0 0.86
+      width 320 height 320 fieldOfView 1.04
+      recognition Recognition { occlusion 1 }
+    }
+    Lidar {
+      name "lidar" translation 0.12 0 0.1
+      horizontalResolution 41 fieldOfView 1.05 numberOfLayers 1
+      minRange 0.04 maxRange 5
+    }
+    Wheel { anchor 0 0.095 -0.015 motorName "left" encoderName "left encoder" }
+    Wheel { anchor 0 -0.095 -0.015 motorName "right" encoderName "right encoder" }
+    Solid {
+      name "skid" translation -0.085 0 -0.042
+      contactMaterial "skid"
+      boundingObject Sphere { radius 0.018 }
+      physics Physics { density -1 mass 0.015 }
+    }
+  ]
+  translation 0 0 0.061
+  boundingObject Box { size 0.22 0.16 0.08 }
+  physics Physics { density -1 mass 1 centerOfMass [ -0.035 0 0 ] }
+}
