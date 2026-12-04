@@ -1,0 +1,16 @@
+scenario,policy,seed,frame_period_ms,disturbance_end_s,outcome,delay_s,capped_delay_s,collision,unsafe,wrong_follow,max_track_gap_s,max_detection_gap_s,search_entries,follow_fraction
+left,M0,5271,120,5.64,failed,,12.0,False,False,False,15.72,15.72,0,0.209
+left,M1,5271,120,5.64,recovered,9.24,9.24,False,False,False,0.96,0.84,1,0.913
+left,M2,5271,120,5.64,recovered,9.24,9.24,False,False,False,0.96,0.84,1,0.913
+right,M0,5271,120,5.64,failed,,12.0,False,False,False,15.72,15.72,0,0.209
+right,M1,5271,120,5.64,failed,,12.0,False,False,False,4.2,4.08,1,0.756
+right,M2,5271,120,5.64,recovered,9.24,9.24,False,False,False,0.96,0.84,1,0.913
+short,M0,5271,120,4.44,recovered,1.92,1.92,False,False,False,0.96,0.84,0,0.821
+short,M1,5271,120,4.44,recovered,3.0,3.0,False,False,False,0.96,0.84,1,0.852
+short,M2,5271,120,4.44,recovered,2.4,2.4,False,False,False,0.96,0.84,2,0.87
+long,M0,5271,120,6.0,recovered,0.36,0.36,False,False,False,2.52,2.4,0,0.817
+long,M1,5271,120,6.0,failed,,12.0,False,False,False,2.88,2.76,4,0.606
+long,M2,5271,120,6.0,recovered,5.76,5.76,False,False,False,2.88,2.76,1,0.743
+normal,M0,5271,120,3.6,reference,,,False,False,False,0.24,0.24,0,0.942
+normal,M1,5271,120,3.6,reference,,,False,False,False,0.24,0.24,0,0.942
+normal,M2,5271,120,3.6,reference,,,False,False,False,0.24,0.24,0,0.942

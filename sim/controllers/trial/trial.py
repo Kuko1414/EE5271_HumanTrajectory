@@ -70,8 +70,8 @@ def main():
     out = Path(os.environ["RUN_DIR"])
     robot = Supervisor()
     base = robot.getSelf()
-    screen = robot.getFromDef("SCREEN")
     scene = Scene(robot, scenario)
+    obstacles = (scene.person, robot.getFromDef("SCREEN"), robot.getFromDef("HALL"))
     camera, lidar = (robot.getDevice(name) for name in ("rgb", "lidar"))
     left, right = (robot.getDevice(name) for name in ("left", "right"))
     enc_l, enc_r = (robot.getDevice(name + " encoder") for name in ("left", "right"))
@@ -92,7 +92,7 @@ def main():
                                 1000 / FRAME_MS, (width, height + 48))
     rows = []
     tick_ms = int(robot.getBasicTimeStep())
-    for body in (base, screen, scene.person):
+    for body in (base, *obstacles):
         body.enableContactPointsTracking(tick_ms, True)
     ticks = round((scenario.end + 15) * 1000 / FRAME_MS)
     for frame in range(1, ticks + 1):
@@ -104,7 +104,7 @@ def main():
             # Each body reports its own solid ID. A physical contact has the same world
             # position on both bodies, including contacts with the pedestrian's limbs.
             base_contacts = {p.point for p in base.getContactPoints(True)}
-            collision |= any(p.point in base_contacts for obj in (screen, scene.person)
+            collision |= any(p.point in base_contacts for obj in obstacles
                              for p in obj.getContactPoints(True))
         req = FollowFrame.Request()
         ms = frame * FRAME_MS

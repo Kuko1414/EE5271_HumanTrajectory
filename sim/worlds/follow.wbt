@@ -1,31 +1,141 @@
 #VRML_SIM R2025a utf8
 EXTERNPROTO "../protos/Wheel.proto"
+EXTERNPROTO "../protos/LabBlock.proto"
 EXTERNPROTO "../../.runtime/pedestrian/Pedestrian.proto"
 
 DEF WORLD WorldInfo {
+  title "EE5271 Robotics Teaching Wing"
   basicTimeStep 40
   randomSeed 5271
   contactProperties [ ContactProperties { material1 "skid" coulombFriction [ 0.01 ] } ]
 }
-Viewpoint { orientation 0.27 0.52 0.81 2.31 position 6 -6 4 }
+Viewpoint { orientation -0.318332 0.829559 0.458799 1.393082 position -5 -9 36 }
 Background { skyColor [ 0.67 0.76 0.84 ] }
 DirectionalLight { direction 0.9 -0.6 -0.7 intensity 1.8 castShadows FALSE }
 DEF FLOOR Solid {
   name "floor"
-  translation 3 0 -0.05
-  children [ Shape {
-    appearance PBRAppearance { baseColorMap ImageTexture { url "../../.runtime/pedestrian/parquet.jpg" }
-      textureTransform TextureTransform { scale 12 10 } roughness 1 metalness 0 }
-    geometry DEF SLAB Box { size 18 16 0.1 }
-  } ]
-  boundingObject USE SLAB
+  translation 5 0 -0.05
+  children [
+    Shape {
+      appearance PBRAppearance { baseColorMap ImageTexture { url "../../.runtime/pedestrian/parquet.jpg" }
+        textureTransform TextureTransform { scale 14 2.5 } roughness 1 metalness 0 }
+      geometry Box { size 18 3.3 0.1 }
+    }
+    LabBlock { translation 0 4.825 0 size 18 6.35 0.1 color 0.49 0.61 0.61 }
+    LabBlock { translation 0 -4.825 0 size 18 6.35 0.1 color 0.66 0.60 0.52 }
+  ]
+  boundingObject Box { size 18 16 0.1 }
 }
-Pose {
-  translation 10 0 2
-  children [ Shape {
-    appearance PBRAppearance { baseColor 0.70 0.72 0.70 metalness 0 roughness 1 }
-    geometry Box { size 0.1 16 4 }
-  } ]
+DEF HALL Solid {
+  name "teaching wing"
+  children [
+    DEF FIXTURES Group {
+      children [
+        DEF NORTH LabBlock { translation 5 7.93 1.475 size 18 0.14 2.95 }
+        DEF SOUTH LabBlock { translation 5 -7.93 1.475 size 18 0.14 2.95 }
+        DEF EAST LabBlock { translation 13.93 0 1.475 size 0.14 15.72 2.95 }
+        DEF WEST_N LabBlock { translation -3.93 4.455 1.475 size 0.14 6.81 2.95 }
+        DEF WEST_S LabBlock { translation -3.93 -4.455 1.475 size 0.14 6.81 2.95 }
+        DEF STUDIO_FACE_WEST LabBlock { translation -1.58 1.65 1.275 size 4.56 0.14 2.55 }
+        DEF STUDIO_FACE_MID LabBlock { translation 7.425 1.65 1.275 size 5.75 0.14 2.55 }
+        DEF STUDIO_FACE_EAST LabBlock { translation 13.08 1.65 1.275 size 1.56 0.14 2.55 }
+        DEF STUDIO_WEST_0 LabBlock { translation 0.48 2.735 1.275 size 0.14 2.03 2.55 }
+        DEF STUDIO_WEST_1 LabBlock { translation 0.48 6.705 1.275 size 0.14 2.31 2.55 }
+        DEF STUDIO_EAST_0 LabBlock { translation 8.35 2.735 1.275 size 0.14 2.03 2.55 }
+        DEF STUDIO_EAST_1 LabBlock { translation 8.35 6.705 1.275 size 0.14 2.31 2.55 }
+        DEF SHOP_FACE_WEST LabBlock { translation -1.58 -1.65 1.275 size 4.56 0.14 2.55 }
+        DEF SHOP_FACE_MID LabBlock { translation 7.425 -1.65 1.275 size 5.75 0.14 2.55 }
+        DEF SHOP_FACE_EAST LabBlock { translation 13.08 -1.65 1.275 size 1.56 0.14 2.55 }
+        DEF SHOP_WEST_0 LabBlock { translation 0.48 -2.735 1.275 size 0.14 2.03 2.55 }
+        DEF SHOP_WEST_1 LabBlock { translation 0.48 -6.705 1.275 size 0.14 2.31 2.55 }
+        DEF SHOP_EAST_0 LabBlock { translation 8.35 -2.735 1.275 size 0.14 2.03 2.55 }
+        DEF SHOP_EAST_1 LabBlock { translation 8.35 -6.705 1.275 size 0.14 2.31 2.55 }
+        DEF BAY_W LabBlock { translation 0.83 5.72 0.625 size 0.12 1.94 1.25 color 0.28 0.48 0.46 }
+        DEF BAY_E LabBlock { translation 2.48 5.72 0.625 size 0.12 1.94 1.25 color 0.28 0.48 0.46 }
+        DEF CRATE_A LabBlock { translation -3.2 -6.56 0.345 size 0.78 0.86 0.69 color 0.58 0.40 0.26 }
+        DEF CRATE_B LabBlock { translation -2.33 -6.56 0.345 size 0.78 0.86 0.69 color 0.58 0.40 0.26 }
+      ]
+    }
+    Solid { name "table 1" translation 5.86 6.45 0 children [ DEF TABLE Group { children [
+          LabBlock { translation 0 0 0.815 size 2.2 1.05 0.1 color 0.62 0.43 0.27 }
+          LabBlock { translation -0.93 0 0.383 size 0.095 0.88 0.766 color 0.21 0.29 0.30 }
+          LabBlock { translation 0.93 0 0.383 size 0.095 0.88 0.766 color 0.21 0.29 0.30 }
+        ] } ] boundingObject USE TABLE }
+    Solid { name "table 2" translation 10.85 5.18 0 children [ USE TABLE ] boundingObject USE TABLE }
+    Solid { name "table 3" translation 5.95 -5.35 0 children [ USE TABLE ] boundingObject USE TABLE }
+    Solid { name "table 4" translation 10.95 -4.95 0 children [ USE TABLE ] boundingObject USE TABLE }
+    Solid { name "chair 5" translation 5.86 7.36 0 children [ DEF CHAIR Group { children [
+          LabBlock { translation 0 0 0.435 size 0.5 0.5 0.1 color 0.33 0.46 0.44 }
+          LabBlock { translation 0 0.215 0.68 size 0.5 0.075 0.42 color 0.33 0.46 0.44 }
+          LabBlock { translation -0.18 0 0.19 size 0.065 0.42 0.38 color 0.21 0.29 0.30 }
+          LabBlock { translation 0.18 0 0.19 size 0.065 0.42 0.38 color 0.21 0.29 0.30 }
+        ] } ] boundingObject USE CHAIR }
+    Solid { name "chair 6" translation 5.86 5.53 0 rotation 0 0 1 3.14159 children [ USE CHAIR ] boundingObject USE CHAIR }
+    Solid { name "chair 7" translation 10.3 6.12 0 children [ USE CHAIR ] boundingObject USE CHAIR }
+    Solid { name "chair 8" translation 11.4 6.12 0 children [ USE CHAIR ] boundingObject USE CHAIR }
+    Solid { name "chair 9" translation 10.3 4.23 0 rotation 0 0 1 3.14159 children [ USE CHAIR ] boundingObject USE CHAIR }
+    Solid { name "chair 10" translation 11.4 4.23 0 rotation 0 0 1 3.14159 children [ USE CHAIR ] boundingObject USE CHAIR }
+    Solid { name "chair 11" translation 10.4 -4.03 0 children [ USE CHAIR ] boundingObject USE CHAIR }
+    Solid { name "chair 12" translation 11.5 -4.03 0 children [ USE CHAIR ] boundingObject USE CHAIR }
+    Solid { name "chair 13" translation 10.4 -5.88 0 rotation 0 0 1 3.14159 children [ USE CHAIR ] boundingObject USE CHAIR }
+    Solid { name "chair 14" translation 11.5 -5.88 0 rotation 0 0 1 3.14159 children [ USE CHAIR ] boundingObject USE CHAIR }
+    Solid { name "shelf 15" translation -1.7 6.98 0 children [ DEF SHELF Group { children [
+          LabBlock { translation -0.91 0 0.9 size 0.09 0.52 1.8 color 0.21 0.29 0.30 }
+          LabBlock { translation 0.91 0 0.9 size 0.09 0.52 1.8 color 0.21 0.29 0.30 }
+          LabBlock { translation 0 0 0.12 size 1.82 0.5 0.07 color 0.62 0.43 0.27 }
+          LabBlock { translation 0 0 0.68 size 1.82 0.5 0.07 color 0.62 0.43 0.27 }
+          LabBlock { translation 0 0 1.24 size 1.82 0.5 0.07 color 0.62 0.43 0.27 }
+          LabBlock { translation 0 0 1.76 size 1.82 0.5 0.07 color 0.62 0.43 0.27 }
+          LabBlock { translation -0.47 0 0.325 size 0.63 0.37 0.34 color 0.52 0.37 0.23 }
+          LabBlock { translation 0.37 0 0.325 size 0.75 0.37 0.34 color 0.32 0.43 0.46 }
+          LabBlock { translation -0.33 0 0.885 size 0.88 0.37 0.34 color 0.36 0.49 0.50 }
+          LabBlock { translation 0.47 0 1.445 size 0.65 0.37 0.34 color 0.66 0.53 0.33 }
+        ] } ] boundingObject USE SHELF }
+    Solid { name "shelf 16" translation -3.13 4.3 0 rotation 0 0 1 1.57080 children [ USE SHELF ] boundingObject USE SHELF }
+    Solid { name "shelf 17" translation -1.65 -3.25 0 children [ USE SHELF ] boundingObject USE SHELF }
+    Solid { name "shelf 18" translation 5.83 -7.17 0 children [ USE SHELF ] boundingObject USE SHELF }
+    Solid { name "shelf 19" translation 7.7 -3.12 0 rotation 0 0 1 1.57080 children [ USE SHELF ] boundingObject USE SHELF }
+    Solid { name "shelf 20" translation 12.13 7.2 0 children [ USE SHELF ] boundingObject USE SHELF }
+    LabBlock { translation -1.58 1.576 0.76 size 4.56 0.012 0.1 color 0.18 0.46 0.45 }
+    LabBlock { translation 7.425 1.576 0.76 size 5.75 0.012 0.1 color 0.18 0.46 0.45 }
+    LabBlock { translation 13.08 1.576 0.76 size 1.56 0.012 0.1 color 0.18 0.46 0.45 }
+    LabBlock { translation -1.58 -1.576 0.76 size 4.56 0.012 0.1 color 0.73 0.37 0.19 }
+    LabBlock { translation 7.425 -1.576 0.76 size 5.75 0.012 0.1 color 0.73 0.37 0.19 }
+    LabBlock { translation 13.08 -1.576 0.76 size 1.56 0.012 0.1 color 0.73 0.37 0.19 }
+    LabBlock { translation 13.84 0 1.72 size 0.03 2.74 1.04 color 0.21 0.29 0.30 }
+    LabBlock { translation 13.815 0 1.72 size 0.018 2.55 0.86 color 0.50 0.66 0.69 }
+    Pose { translation 5.52 1.571 1.63 rotation 0 0 1 0 children [
+      Shape {
+        appearance PBRAppearance { baseColorMap ImageTexture { url [ "../textures/studio.png" ] } roughness 1 metalness 0 }
+        geometry IndexedFaceSet {
+          coord Coordinate { point [ -0.83 0 -0.23, 0.83 0 -0.23, 0.83 0 0.23, -0.83 0 0.23 ] }
+          texCoord TextureCoordinate { point [ 0 0, 1 0, 1 1, 0 1 ] }
+          coordIndex [ 0 1 2 3 -1 ]
+        }
+      }
+    ] }
+    Pose { translation 5.52 -1.571 1.63 rotation 0 0 1 3.14159 children [
+      Shape {
+        appearance PBRAppearance { baseColorMap ImageTexture { url [ "../textures/workshop.png" ] } roughness 1 metalness 0 }
+        geometry IndexedFaceSet {
+          coord Coordinate { point [ -0.83 0 -0.23, 0.83 0 -0.23, 0.83 0 0.23, -0.83 0 0.23 ] }
+          texCoord TextureCoordinate { point [ 0 0, 1 0, 1 1, 0 1 ] }
+          coordIndex [ 0 1 2 3 -1 ]
+        }
+      }
+    ] }
+    Pose { translation 13.79 0 1.74 rotation 0 0 1 -1.5708 children [
+      Shape {
+        appearance PBRAppearance { baseColorMap ImageTexture { url [ "../textures/gallery.png" ] } roughness 1 metalness 0 }
+        geometry IndexedFaceSet {
+          coord Coordinate { point [ -0.83 0 -0.23, 0.83 0 -0.23, 0.83 0 0.23, -0.83 0 0.23 ] }
+          texCoord TextureCoordinate { point [ 0 0, 1 0, 1 1, 0 1 ] }
+          coordIndex [ 0 1 2 3 -1 ]
+        }
+      }
+    ] }
+  ]
+  boundingObject USE FIXTURES
 }
 DEF SCREEN Solid {
   name "screen"

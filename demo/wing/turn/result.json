@@ -1,0 +1,17 @@
+{
+  "scenario": "pilot-turn",
+  "policy": "M2",
+  "seed": 5271,
+  "frame_period_ms": 120,
+  "disturbance_end_s": 5.88,
+  "outcome": "recovered",
+  "delay_s": 10.68,
+  "capped_delay_s": 10.68,
+  "collision": false,
+  "unsafe": false,
+  "wrong_follow": false,
+  "max_track_gap_s": 1.08,
+  "max_detection_gap_s": 0.96,
+  "search_entries": 1,
+  "follow_fraction": 0.908
+}

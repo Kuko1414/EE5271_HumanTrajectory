@@ -1,0 +1,17 @@
+#VRML_SIM R2025a utf8
+PROTO LabBlock [
+  field SFVec3f translation 0 0 0
+  field SFVec3f size 1 1 1
+  field SFColor color 0.79 0.81 0.77
+]
+{
+  Pose {
+    translation IS translation
+    children [
+      Shape {
+        appearance PBRAppearance { baseColor IS color roughness 0.88 metalness 0 }
+        geometry Box { size IS size }
+      }
+    ]
+  }
+}

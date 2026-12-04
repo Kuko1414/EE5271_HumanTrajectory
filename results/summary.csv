@@ -1,0 +1,4 @@
+policy,disturbances,maintained,recovered,failed,recovered_fraction,success_fraction,mean_recovery_s,mean_capped_delay_s,runs,collision_rate,unsafe_follow_rate,normal_searches,normal_follow_fraction
+M0,4,0,2,2,0.5,0.5,1.14,6.57,5,0,0,0,0.942
+M1,4,0,2,2,0.5,0.5,6.12,9.06,5,0,0,0,0.942
+M2,4,0,4,0,1.0,1,6.66,6.66,5,0,0,0,0.942
