@@ -61,7 +61,7 @@ python3 -m follow.batch         # 按固定配置运行全部 15 次
 
 Webots 每 40 ms 推进一步，每 120 ms 采集一张 320 × 320 图像。ROS 2 的 `/follow_frame` 服务接收带仿真时间的图像、轮编码器偏航及前向激光读数，返回速度、状态及跟踪框。Webots 等待当前帧的决策后再继续仿真。行人位置、识别 ID、碰撞与挡板时序仅由场景和评估程序读取。
 
-原 proposal 建议 Yilin Wang 负责视觉跟踪和实验分析，Feiyu Chen 负责 Webots、跟随控制和恢复策略。两人可在进度计划中认领工作包。课程贡献集中在目标丢失后的控制决策、配对场景及评估方法。[阶段计划与分工](process.md)
+Yilin Wang 负责本地 YOLO/SORT、跟随速度、恢复策略和实验分析。Feiyu Chen 负责 Webots 场景、传感器、轮速执行、实验运行和录像。两人通过 ROS 2 的 `/follow_frame` 服务交接图像、传感器读数和速度命令。[阶段计划与分工](process.md)
 
 ## 复用组件
 
