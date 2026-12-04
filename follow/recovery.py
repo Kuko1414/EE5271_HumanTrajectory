@@ -1,7 +1,7 @@
 from collections import deque
 from math import atan, tan
 
-from .settings import FRONT_STOP, HORIZONTAL_FOV, TARGET_HEIGHT
+from .config import FRONT_STOP, HORIZONTAL_FOV, TARGET_HEIGHT
 
 
 class Recovery:

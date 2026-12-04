@@ -5,7 +5,8 @@ exec scripts/container -c '
   set -e
   source /opt/ros/humble/setup.bash
   source .runtime/install/setup.bash
-  export PYTHONPATH="/project:/project/.runtime/sort:$PYTHONPATH"
+  source .runtime/venv/bin/activate
+  export PYTHONPATH="/project:/project/.runtime/tracker:$PYTHONPATH"
   export WEBOTS_HOME=/usr/local/webots
   export SCENE="$1" POLICY="$2" RECORD="$3" RUN_DIR="/project/$4"
   mkdir -p "$RUN_DIR"

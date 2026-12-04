@@ -1,7 +1,7 @@
 from itertools import groupby
 
 from .scenarios import START
-from .settings import DESIRED_RANGE, FRAME_MS
+from .config import DESIRED_RANGE, FRAME_MS
 
 
 def longest_gap(rows, missing):

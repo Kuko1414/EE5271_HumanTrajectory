@@ -14,7 +14,7 @@ from recovery_interfaces.srv import FollowFrame
 
 from follow.scenarios import FORMAL, PILOTS
 from follow.score import score
-from follow.settings import AXLE_LENGTH, FRAME_MS, UNSAFE_RANGE, WHEEL_RADIUS
+from follow.config import AXLE_LENGTH, FRAME_MS, UNSAFE_RANGE, WHEEL_RADIUS
 
 
 class Scene:

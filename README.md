@@ -14,20 +14,25 @@
 
 ## 运行
 
-在项目根目录执行。首次运行时，先构建 amd64 镜像（ROS 2 Humble、Webots R2025a），再运行 `setup` 下载场景资源并编译 ROS 接口。已有该镜像的工作站可跳过构建。Apple Silicon Mac 使用 Docker Desktop 运行同一镜像。
+在项目根目录执行。宿主机使用 uv 管理批量运行环境 `.venv/`。仿真使用 amd64 Docker 镜像中的 ROS 2 Humble、Webots R2025a 和系统 Python 3.10。第一次使用或从旧镜像升级时执行以下命令。Apple Silicon Mac 使用 Docker Desktop。
 
 ```bash
+uv sync --locked
 docker build --platform linux/amd64 -t tmp-user-ros-lab:humble-r2025a - < Dockerfile
 ./scripts/setup
 ./scripts/run pilot M2
 ```
+
+`setup` 从 `.env.example` 初始化缺失的 `.env`，下载场景和 SORT，使用同一份 `uv.lock` 同步容器专用的 `.runtime/venv/`，并编译 ROS 接口。仿真环境通过系统 Python 使用镜像中的 OpenCV、NumPy、SciPy 和 ROS 绑定。
+
+修改根目录的 `.env` 即可调整模型和跟随参数，下次运行生效。`MODEL_PATH` 支持绝对路径和相对项目根目录的路径。仿真读取容器内可见的文件。`MODEL_INPUT_SIZE` 对应 ONNX 的正方形输入尺寸。检测、SORT 和评分共用 `follow/config.py`，按当前 Python 进程的环境变量、本机 `.env`、仓库 `.env.example` 的顺序取值。模板中的参数对应入库实验。
 
 默认使用无窗口 Webots。每次启动创建一个临时容器，复用本机的 `tmp-user-ros-lab:humble-r2025a` 镜像。完成后，终端输出单次结果，`runs/<时间>-pilot-M2/` 下包含带框和状态的 `demo.mp4`、逐帧记录 `frames.csv` 和单次得分 `result.json`。在状态栏中，`v` 表示前进速度，`w` 表示角速度，`track -1` 表示当前帧没有关联到目标。视频按仿真时间播放。
 
 ```bash
 ./scripts/run pilot-turn M1     # 右转试跑，固定向左开始搜索
 ./scripts/run short M0 0        # 单次短遮挡，关闭录像
-python3 -m follow.batch         # 按固定配置运行全部 15 次
+uv run --locked python -m follow.batch  # 按固定配置运行全部 15 次
 ```
 
 批量入口每次新建 `runs/matrix-<时间>/`，按场景和策略保存单次日志。`trials.csv` 给出逐次结果，`summary.csv` 按策略汇总。正式运行前在独立试跑场景 `pilot`（遮挡 1.44 s）和 `pilot-turn`（转向 2.28 s）上确定参数。下面两段录像可直接用于准备课堂演示。
@@ -65,7 +70,7 @@ python3 -m follow.batch         # 按固定配置运行全部 15 次
 | 入口 | 用途 |
 | --- | --- |
 | `follow/recovery.py` | 三种待比较的策略、确认和停止条件 |
-| `follow/settings.py`、`follow/scenarios.py` | 共享设置、配对路线和独立试跑 |
+| `.env.example`、`follow/config.py`、`follow/scenarios.py` | 配置模板、共享设置、配对路线和独立试跑 |
 | `follow/perception.py`、`follow/node.py` | 运行 YOLO 和 SORT，提供 ROS 2 决策服务 |
 | `sim/worlds/follow.wbt`、`sim/controllers/trial/trial.py` | Webots 场景、实体挡板、行人动作、轮速执行与录像 |
 | `follow/score.py`、`follow/batch.py` | 单次评分与配对实验汇总 |

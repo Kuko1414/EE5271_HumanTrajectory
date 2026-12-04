@@ -6,7 +6,7 @@ from pathlib import Path
 from statistics import mean
 
 from .scenarios import FORMAL
-from .settings import POLICIES, ROOT
+from .config import POLICIES, ROOT
 
 
 def write_table(path, records):

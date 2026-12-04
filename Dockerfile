@@ -7,3 +7,5 @@ RUN curl -fL --retry 3 https://github.com/cyberbotics/webots/releases/download/R
         python3-opencv python3-scipy python3-pip \
     && rm -f /tmp/webots.deb \
     && rm -rf /var/lib/apt/lists/*
+
+COPY --from=ghcr.io/astral-sh/uv:0.11.6 /uv /usr/local/bin/uv
