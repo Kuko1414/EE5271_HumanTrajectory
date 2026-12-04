@@ -2,6 +2,8 @@
 
 一台差速机器人用 RGB 相机跟随一名行人。行人转出画面或被挡板遮住后，机器人停止前进。课程实验比较三种恢复策略，观察哪一种能更快回到正确的跟随距离，同时记录碰撞和过近跟随。
 
+六房教学楼正式实验共 15 次。四个扰动中，M2 历史选向恢复 4/4，M0 等待和 M1 固定扫描分别恢复 2/4。两种遮挡中等待恢复最快。英文幻灯片内嵌正式右转 M2、长遮挡 M0 的复跑录像及双人讲者备注。[正式报告与图表](results/report.md) · [课堂演示初稿](presentation/EE5271-person-following.pptx)
+
 ## 实验地图
 
 五个场景共用一层 18 × 16 m 的教学楼。西入口通向东西主走廊。北侧为档案室、设计工作室和阅览室，南侧为储藏室、工坊和研讨室。东西两处横向通道和房间侧门形成回路。桌椅、置物架、隔墙和移动挡板都参与碰撞统计。
@@ -24,6 +26,8 @@ docker build --platform linux/amd64 -t tmp-user-ros-lab:humble-r2025a - < Docker
 ```
 
 `setup` 从 `.env.example` 初始化缺失的 `.env`，下载场景和 SORT，使用同一份 `uv.lock` 同步容器专用的 `.runtime/venv/`，并编译 ROS 接口。仿真环境通过系统 Python 使用镜像中的 OpenCV、NumPy、SciPy 和 ROS 绑定。
+
+同一工作站上如有多个课程镜像，可在执行 setup 和 run 前以 `export EE5271_SIM_IMAGE=你的镜像标签` 选择带 uv 的版本。离线重建正式报告的命令见[分析说明](analysis/README.md)。
 
 修改根目录的 `.env` 即可调整模型和跟随参数，下次运行生效。`MODEL_PATH` 支持绝对路径和相对项目根目录的路径。仿真读取容器内可见的文件。`MODEL_INPUT_SIZE` 对应 ONNX 的正方形输入尺寸。检测、SORT 和评分共用 `follow/config.py`，按当前 Python 进程的环境变量、本机 `.env`、仓库 `.env.example` 的顺序取值。模板中的参数对应入库实验。
 

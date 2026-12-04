@@ -16,4 +16,4 @@ exec docker run --rm --init --platform linux/amd64 \
   -e OPENBLAS_NUM_THREADS=1 -e OMP_NUM_THREADS=2 -e LP_NUM_THREADS=2 \
   -e LIBGL_ALWAYS_SOFTWARE=1 -e ROS_LOCALHOST_ONLY=1 -e PYTHONDONTWRITEBYTECODE=1 \
   "${mounts[@]}" -v "$PWD:/project" -w /project \
-  --entrypoint /bin/bash tmp-user-ros-lab:humble-r2025a "$@"
+  --entrypoint /bin/bash "${EE5271_SIM_IMAGE:-tmp-user-ros-lab:humble-r2025a}" "$@"
