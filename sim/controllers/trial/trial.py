@@ -12,7 +12,7 @@ from controller import Supervisor
 from rclpy.node import Node
 from recovery_interfaces.srv import FollowFrame
 
-from follow.scenarios import FORMAL, PILOTS
+from follow.scenarios import CROSSINGS, CROSSING_PILOTS, FORMAL, PILOTS
 from follow.score import score
 from follow.config import AXLE_LENGTH, FRAME_MS, UNSAFE_RANGE, WHEEL_RADIUS
 
@@ -66,7 +66,7 @@ def overlay(video, bgra, decision, t, label):
 
 def main():
     scene_name, policy = os.environ["SCENE"], os.environ["POLICY"]
-    scenario = (FORMAL | PILOTS)[scene_name]
+    scenario = (FORMAL | PILOTS | CROSSINGS | CROSSING_PILOTS)[scene_name]
     out = Path(os.environ["RUN_DIR"])
     robot = Supervisor()
     base = robot.getSelf()
@@ -145,6 +145,7 @@ def main():
                   disturbance_end_s=scenario.end, **score(rows, scenario))
     (out / "result.json").write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps(result), flush=True)
+    node.destroy_node()
     rclpy.shutdown()
     robot.simulationQuit(0)
     robot.step(tick_ms)

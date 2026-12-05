@@ -19,8 +19,10 @@ class Recovery:
     def search_direction(self, yaw):
         if self.policy == "M1":
             return 1
-        first_t, first_bearing = self.history[0]
         last_t, last_bearing = self.history[-1]
+        if self.policy == "M2-last":
+            return 1 if last_bearing >= yaw else -1
+        first_t, first_bearing = self.history[0]
         velocity = (last_bearing - first_bearing) / (last_t - first_t) if last_t > first_t else 0
         return 1 if last_bearing + 0.4 * velocity >= yaw else -1
 
