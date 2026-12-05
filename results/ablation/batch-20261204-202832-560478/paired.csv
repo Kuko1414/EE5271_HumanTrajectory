@@ -1,0 +1,13 @@
+scenario,policy,source,first_scan,reversed_scan,outcome,delay_s,capped_delay_s,collision,unsafe,wrong_follow,pre_screen_wrong_follow
+left,M2-last,new,left,False,recovered,9.24,9.24,False,False,False,False
+left,M2,formal archive,left,False,recovered,9.24,9.24,False,False,False,False
+right,M2-last,new,right,False,recovered,9.24,9.24,False,False,False,False
+right,M2,formal archive,right,False,recovered,9.24,9.24,False,False,False,False
+short,M2-last,new,right,False,recovered,2.4,2.4,False,False,False,False
+short,M2,formal archive,right,False,recovered,2.4,2.4,False,False,False,False
+long,M2-last,new,right,True,recovered,5.76,5.76,False,False,False,False
+long,M2,formal archive,right,True,recovered,5.76,5.76,False,False,False,False
+cross-right,M2-last,new,left,True,failed,,12.0,False,False,True,True
+cross-right,M2,new,right,False,failed,,12.0,False,False,True,True
+cross-left,M2-last,new,right,True,recovered,6.96,6.96,False,False,False,False
+cross-left,M2,new,left,False,recovered,0.36,0.36,False,False,False,False

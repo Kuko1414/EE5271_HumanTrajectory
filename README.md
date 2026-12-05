@@ -4,6 +4,8 @@
 
 六房教学楼正式实验共 15 次。四个扰动中，M2 历史选向恢复 4/4，M0 等待和 M1 固定扫描分别恢复 2/4。两种遮挡中等待恢复最快。英文幻灯片内嵌正式右转 M2、长遮挡 M0 的复跑录像及双人讲者备注。[正式报告与图表](results/report.md) · [课堂演示初稿](presentation/EE5271-person-following.pptx)
 
+补充实验用 `M2-last` 单独移除方位趋势外推，并新增向左、向右横穿挡板的镜像路线。在本机运行 `EE5271_SIM_IMAGE=ee5271-course:phase-b-review .venv/bin/python -m follow.ablation` 可得到八次新试验与四条已归档 M2 记录组成的六组配对。单次运行仍可使用 `./scripts/run cross-right M2-last`。[校准、配对结果与录像](results/ablation/README.md)
+
 ## 实验地图
 
 五个场景共用一层 18 × 16 m 的教学楼。西入口通向东西主走廊。北侧为档案室、设计工作室和阅览室，南侧为储藏室、工坊和研讨室。东西两处横向通道和房间侧门形成回路。桌椅、置物架、隔墙和移动挡板都参与碰撞统计。

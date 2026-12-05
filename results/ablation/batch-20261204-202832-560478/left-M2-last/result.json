@@ -1,0 +1,17 @@
+{
+  "scenario": "left",
+  "policy": "M2-last",
+  "seed": 5271,
+  "frame_period_ms": 120,
+  "disturbance_end_s": 5.64,
+  "outcome": "recovered",
+  "delay_s": 9.24,
+  "capped_delay_s": 9.24,
+  "collision": false,
+  "unsafe": false,
+  "wrong_follow": false,
+  "max_track_gap_s": 0.96,
+  "max_detection_gap_s": 0.84,
+  "search_entries": 1,
+  "follow_fraction": 0.913
+}
