@@ -1,0 +1,14 @@
+{
+  "scenario": "swap-identical-left",
+  "policy": "largest",
+  "seed": 5271,
+  "frame_period_ms": 120,
+  "disturbance_end_s": 5.4,
+  "outcome": "wrong",
+  "delay_s": null,
+  "first_a_s": null,
+  "first_b_s": 4.68,
+  "hold_s": 0.0,
+  "collision": false,
+  "unsafe": false
+}

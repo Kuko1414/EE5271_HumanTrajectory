@@ -1,0 +1,4 @@
+method,runs,correct,wrong,unconfirmed,mean_correct_delay_s,mean_hold_s,collisions,unsafe
+largest,6,0,6,0,,0.0,0,0
+shirt,6,2,4,0,0.36,5.04,0,0
+shirt-pants,6,4,2,0,0.36,4.4,0,0

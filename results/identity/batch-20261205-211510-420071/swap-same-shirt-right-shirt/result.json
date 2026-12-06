@@ -1,0 +1,14 @@
+{
+  "scenario": "swap-same-shirt-right",
+  "policy": "shirt",
+  "seed": 5271,
+  "frame_period_ms": 120,
+  "disturbance_end_s": 5.4,
+  "outcome": "wrong",
+  "delay_s": null,
+  "first_a_s": 13.44,
+  "first_b_s": 4.8,
+  "hold_s": 7.2,
+  "collision": false,
+  "unsafe": false
+}

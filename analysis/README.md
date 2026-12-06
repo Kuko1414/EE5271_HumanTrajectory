@@ -9,6 +9,8 @@
 
 试跑报告只比较三种策略均已运行的同一条右转路线。报告给出每个场景的状态、实测延迟、配对截断分数差及安全事件次数和分母。正式批次另列正常跟随时的误搜索次数和 FOLLOW 帧比例。图表使用仿真时间，录像播放速度和 CPU 推理耗时不参与恢复评分。[试跑报告](pilot-turn/report.md)
 
+双人批次的目录中有 `trials.csv`、`summary.csv`、录像和身份选择日志。用 `uv run --locked --with matplotlib==3.10.8 python -m analysis.identity_report 批次目录` 重建报告与图表，用带 H.264 编码支持的系统 OpenCV 运行 `python3 -m analysis.identity_video 批次目录` 重建包含盲猜停顿和结果卡的三路视频。[双人批次](../results/identity/README.md)
+
 ## 原场地试跑讲稿
 
 本节画面与时间仅对应原场地。课程演示初稿采用教学楼正式批次，并附有对应的讲者备注。[正式实验幻灯片](../presentation/EE5271-person-following.pptx)
