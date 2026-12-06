@@ -1,7 +1,7 @@
 #VRML_SIM R2025a utf8
 EXTERNPROTO "../protos/Wheel.proto"
 EXTERNPROTO "../protos/LabBlock.proto"
-EXTERNPROTO "../../.runtime/pedestrian/Pedestrian.proto"
+IMPORTABLE EXTERNPROTO "../../.runtime/pedestrian/Pedestrian.proto"
 
 DEF WORLD WorldInfo {
   title "EE5271 Robotics Teaching Wing"

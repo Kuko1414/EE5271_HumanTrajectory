@@ -5,8 +5,9 @@ from .config import FRONT_STOP, HORIZONTAL_FOV, TARGET_HEIGHT
 
 
 class Recovery:
-    def __init__(self, policy):
+    def __init__(self, policy, confirm_switch=False):
         self.policy = policy
+        self.confirm_switch = confirm_switch
         self.history = deque(maxlen=6)
         self.state = "WAIT"
         self.acquired = False
@@ -16,23 +17,26 @@ class Recovery:
         self.first_sign = 1
         self.reversed = False
 
+    def projected_bearing(self):
+        last_t, last_bearing = self.history[-1]
+        if self.policy == "M2-last":
+            return last_bearing
+        first_t, first_bearing = self.history[0]
+        velocity = (last_bearing - first_bearing) / (last_t - first_t) if last_t > first_t else 0
+        return last_bearing + 0.4 * velocity
+
     def search_direction(self, yaw):
         if self.policy == "M1":
             return 1
-        last_t, last_bearing = self.history[-1]
-        if self.policy == "M2-last":
-            return 1 if last_bearing >= yaw else -1
-        first_t, first_bearing = self.history[0]
-        velocity = (last_bearing - first_bearing) / (last_t - first_t) if last_t > first_t else 0
-        return 1 if last_bearing + 0.4 * velocity >= yaw else -1
+        return 1 if self.projected_bearing() >= yaw else -1
 
-    def step(self, t, yaw, clearance, track, width, height):
+    def step(self, t, yaw, clearance, track, width, height, hold=False):
         linear = angular = 0.0
         if track is not None:
             x1, y1, x2, y2, identity = track
             error = 0.5 - (x1 + x2) / (2 * width)     # Left of centre is positive.
             bearing = atan(2 * error * tan(HORIZONTAL_FOV / 2))
-            if self.state != "FOLLOW":
+            if self.state != "FOLLOW" or (self.confirm_switch and identity != self.confirm_id):
                 if self.confirm_frames == 0 or identity != self.confirm_id:
                     self.confirm_start = t
                     self.confirm_frames = 0
@@ -53,7 +57,7 @@ class Recovery:
             return self.state, linear, angular
 
         self.confirm_frames = 0
-        self.state = "WAIT"
+        self.state = "HOLD_ID" if hold else "WAIT"
         if not self.acquired:
             return self.state, linear, angular
         if self.missing_since is None:
@@ -63,7 +67,9 @@ class Recovery:
             self.reversed = False
             self.finished_scan = False
         age = t - self.missing_since
-        if age >= 8.0:
+        if hold:
+            self.state = "HOLD_ID"
+        elif age >= 8.0:
             self.state = "TIMEOUT"
         elif age >= 0.36 and self.policy != "M0":
             offset = (yaw - self.origin) * self.first_sign

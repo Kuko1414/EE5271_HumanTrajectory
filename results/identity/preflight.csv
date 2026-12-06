@@ -1,0 +1,6 @@
+pilot,scene,method,nine_a_at_s,full_loss_frames,b_only_start_s,consecutive_b_only,both_seen_s,b_to_a_area_ratio
+v1-left-full,pilot-swap-different-left,shirt-pants,1.44,6,4.56,5,5.28,1.64
+v1-left-largest,pilot-swap-same-shirt-left,largest,1.44,6,4.56,5,5.28,1.59
+v1-left-same-full,pilot-swap-same-shirt-left,shirt-pants,1.44,6,4.56,5,5.28,1.59
+v1-right-identical-shirt,pilot-swap-identical-right,shirt,1.44,6,4.44,6,5.28,1.82
+v1-right-largest,pilot-swap-same-shirt-right,largest,1.44,6,4.56,5,5.28,1.63

@@ -13,28 +13,64 @@ from rclpy.node import Node
 from recovery_interfaces.srv import FollowFrame
 
 from follow.scenarios import CROSSINGS, CROSSING_PILOTS, FORMAL, PILOTS
+from follow.identity_scene import OUTFITS, SWAPS, SWAP_PILOTS, Swap, identity_score, match_person
 from follow.score import score
 from follow.config import AXLE_LENGTH, FRAME_MS, UNSAFE_RANGE, WHEEL_RADIUS
 
 
-class Scene:
-    def __init__(self, robot, scenario):
-        self.person = robot.getFromDef("PERSON")
-        self.position = self.person.getField("translation")
-        self.rotation = self.person.getField("rotation")
-        self.screen = robot.getFromDef("SCREEN").getField("translation")
-        self.joints = [self.person.getField(side + part + "Angle") for side, part in
+class Walker:
+    def __init__(self, node):
+        self.position = node.getField("translation")
+        self.rotation = node.getField("rotation")
+        self.joints = [node.getField(side + part + "Angle") for side, part in
                        (("left", "Leg"), ("right", "Leg"), ("left", "Arm"), ("right", "Arm"))]
-        self.scenario = scenario
 
-    def advance(self, t):
-        x, y, heading, travelled = self.scenario.pose(t)
+    def move(self, pose):
+        x, y, heading, travelled = pose
         swing = sin(2 * pi * travelled / 1.25)
         self.position.setSFVec3f([x, y, 1.27])
         self.rotation.setSFRotation([0, 0, 1, heading])
         for joint, angle in zip(self.joints, (0.32, -0.32, -0.28, 0.28)):
             joint.setSFFloat(angle * swing)
+
+
+class Scene:
+    def __init__(self, robot, scenario):
+        self.person = robot.getFromDef("PERSON")
+        self.walker = Walker(self.person)
+        self.screen = robot.getFromDef("SCREEN").getField("translation")
+        self.scenario = scenario
+
+    def advance(self, t):
+        self.walker.move(self.scenario.pose(t))
         self.screen.setSFVec3f([1.6, self.scenario.screen_y(t), 1.1])
+
+
+class SwapScene(Scene):
+    def __init__(self, robot, scenario):
+        super().__init__(robot, scenario)
+        shirt, pants = (" ".join(map(str,color)) for color in OUTFITS[scenario.outfit])
+        x,y,_,_ = scenario.other_pose(0)
+        robot.getRoot().getField("children").importMFNodeFromString(-1,
+            f'DEF DISTRACTOR Pedestrian {{ translation {x} {y} 1.27 name "walker B" controller "<none>" '
+            f'controllerArgs ["animated"] enableBoundingObject TRUE shirtColor {shirt} pantsColor {pants} }}')
+        self.other = robot.getFromDef("DISTRACTOR")
+        self.other_walker = Walker(self.other)
+        self.names = {self.person.getId(): "A", self.other.getId(): "B"}
+
+    def advance(self, t):
+        super().advance(t)
+        self.other_walker.move(self.scenario.other_pose(t))
+
+    def truth(self, camera):
+        boxes = {}
+        for obj in camera.getRecognitionObjects():
+            name = self.names.get(obj.getId())
+            if name:
+                x,y = obj.getPositionOnImage()
+                w,h = obj.getSizeOnImage()
+                boxes[name] = [x-w/2,y-h/2,x+w/2,y+h/2]
+        return boxes
 
 
 def on_person(camera, identity, box):
@@ -66,12 +102,15 @@ def overlay(video, bgra, decision, t, label):
 
 def main():
     scene_name, policy = os.environ["SCENE"], os.environ["POLICY"]
-    scenario = (FORMAL | PILOTS | CROSSINGS | CROSSING_PILOTS)[scene_name]
+    scenario = (FORMAL | PILOTS | CROSSINGS | CROSSING_PILOTS | SWAPS | SWAP_PILOTS)[scene_name]
     out = Path(os.environ["RUN_DIR"])
     robot = Supervisor()
     base = robot.getSelf()
-    scene = Scene(robot, scenario)
+    swap = isinstance(scenario, Swap)
+    scene = SwapScene(robot, scenario) if swap else Scene(robot, scenario)
     obstacles = (scene.person, robot.getFromDef("SCREEN"), robot.getFromDef("HALL"))
+    if swap:
+        obstacles += (scene.other,)
     camera, lidar = (robot.getDevice(name) for name in ("rgb", "lidar"))
     left, right = (robot.getDevice(name) for name in ("left", "right"))
     enc_l, enc_r = (robot.getDevice(name + " encoder") for name in ("left", "right"))
@@ -94,7 +133,7 @@ def main():
     tick_ms = int(robot.getBasicTimeStep())
     for body in (base, *obstacles):
         body.enableContactPointsTracking(tick_ms, True)
-    ticks = round((scenario.end + 15) * 1000 / FRAME_MS)
+    ticks = round((scenario.end + (12 if swap else 15)) * 1000 / FRAME_MS)
     for frame in range(1, ticks + 1):
         collision = False
         for i in range(FRAME_MS // tick_ms):
@@ -124,16 +163,25 @@ def main():
         right.setVelocity((v + AXLE_LENGTH * w / 2) / WHEEL_RADIUS)
         distance = dist(base.getPosition()[:2], scene.person.getPosition()[:2])
         fresh = reply.track_id >= 0
+        extra = {}
+        if swap:
+            truth = scene.truth(camera)
+            actor = match_person(reply.box, truth.get("A"), truth.get("B")) if fresh else "none"
+            other_distance = dist(base.getPosition()[:2], scene.other.getPosition()[:2])
+            extra = dict(actor=actor, truth_boxes=json.dumps(truth), range_b_m=other_distance)
+            on_target = actor=="A"
+        else:
+            on_target = fresh and on_person(camera, scene.person.getId(), reply.box)
         row = dict(t=t, state=reply.state, detected=reply.detected, track_id=reply.track_id,
-                   on_target=fresh and on_person(camera, scene.person.getId(), reply.box),
+                   on_target=on_target,
                    error=(reply.box[0] + reply.box[2]) / (2 * width) - 0.5 if fresh else None,
                    range_m=distance, yaw=req.yaw, clearance_m=req.front_clearance,
-                   v=v, w=w, collision=collision, unsafe=reply.state == "FOLLOW" and distance < UNSAFE_RANGE,
-                   inference_ms=round(reply.inference_ms, 2))
+                   v=v, w=w, collision=collision, unsafe=reply.state == "FOLLOW" and min(distance, extra.get("range_b_m",distance)) < UNSAFE_RANGE,
+                   inference_ms=round(reply.inference_ms, 2), **extra)
         rows.append(row)
         if video:
             bgra = np.frombuffer(pixels, np.uint8).reshape(height, width, 4)
-            overlay(video, bgra, reply, t, f"{policy} {scene_name}")
+            overlay(video, bgra, reply, t, policy if swap else f"{policy} {scene_name}")
     if video:
         video.release()
     with (out / "frames.csv").open("w", newline="") as f:
@@ -142,7 +190,7 @@ def main():
         writer.writerows(rows)
     seed = robot.getFromDef("WORLD").getField("randomSeed").getSFInt32()
     result = dict(scenario=scene_name, policy=policy, seed=seed, frame_period_ms=FRAME_MS,
-                  disturbance_end_s=scenario.end, **score(rows, scenario))
+                  disturbance_end_s=scenario.end, **(identity_score(rows, scenario) if swap else score(rows, scenario)))
     (out / "result.json").write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps(result), flush=True)
     node.destroy_node()

@@ -12,7 +12,7 @@ class PersonTracker:
         self.sort = Sort(max_age=config.SORT_MAX_AGE, min_hits=config.SORT_MIN_HITS,
                          iou_threshold=config.SORT_IOU)
 
-    def observe(self, bgr):
+    def observations(self, bgr):
         # The camera and model have square image planes.
         size = config.MODEL_INPUT_SIZE
         self.net.setInput(cv2.dnn.blobFromImage(bgr, 1 / 255, (size, size), swapRB=True))
@@ -29,7 +29,12 @@ class PersonTracker:
             boxes[:, 2:] += boxes[:, :2]
             detections = np.column_stack((boxes[keep].clip(0, bgr.shape[0] - 1), scores[keep]))
         tracks = self.sort.update(detections)
-        if len(tracks):
-            track = max(tracks, key=lambda row: (row[2] - row[0]) * (row[3] - row[1]))
-            return True, track
-        return bool(len(detections)), None
+        return bool(len(detections) or len(tracks)), tracks
+
+    def observe(self, bgr):
+        detected, tracks = self.observations(bgr)
+        return detected, max(tracks, key=box_area, default=None)
+
+
+def box_area(row):
+    return (row[2] - row[0]) * (row[3] - row[1])
