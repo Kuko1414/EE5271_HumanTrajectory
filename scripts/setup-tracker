@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -e
+cd "$(dirname "$0")/.."
+mkdir -p .runtime/tracker
+base=https://raw.githubusercontent.com/abewley/sort/2236dff5019565958b84df7d871d41cc1db58ac7
+curl -fsSL "$base/sort.py" -o .runtime/tracker/upstream.py
+# Keep the SORT library without its Tk/MOT demo.
+sed -e '/^import matplotlib/d' -e '/^matplotlib.use/d' -e '/^from skimage/d' \
+    -e '/^def parse_args()/,$d' .runtime/tracker/upstream.py > .runtime/tracker/sort.py
+curl -fsSL "$base/LICENSE" -o .runtime/tracker/LICENSE

@@ -10,6 +10,8 @@
 
 真机的 Jetson Orin Nano Super 已接入 iC700 USB 摄像头。ROS 2 Humble 发布 `/camera/image_raw`、`/camera/camera_info`，局域网预览可订阅 `/camera/image_raw/compressed`。[相机启动、订阅和部署](jetson/camera/README.md)
 
+MechDog 串口桥订阅 `/cmd_vel`，发布前向超声波、板载倾角及电压。真机视觉复用 `/follow_frame`，默认 M0 的拟执行速度和逐帧状态分别发布到 `/follow/cmd_vel`、`/follow/decision`，底盘启动时锁定。原厂固件缺少偏航反馈，文档附有供板载 MPU6050 使用的可选程序。[真机话题、步态档位和启动方式](jetson/mechdog/README.md)
+
 ## 实验地图
 
 五个场景共用一层 18 × 16 m 的教学楼。西入口通向东西主走廊。北侧为档案室、设计工作室和阅览室，南侧为储藏室、工坊和研讨室。东西两处横向通道和房间侧门形成回路。桌椅、置物架、隔墙和移动挡板都参与碰撞统计。

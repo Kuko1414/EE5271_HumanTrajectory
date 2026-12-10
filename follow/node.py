@@ -1,6 +1,7 @@
 import json
 import os
 import sys
+from math import isfinite
 from pathlib import Path
 from time import perf_counter
 
@@ -16,12 +17,23 @@ from .perception import PersonTracker
 from .recovery import Recovery
 
 
+def to_bgr(image):
+    conversions = {"bgra8": (4, cv2.COLOR_BGRA2BGR), "rgba8": (4, cv2.COLOR_RGBA2BGR),
+                   "rgb8": (3, cv2.COLOR_RGB2BGR), "bgr8": (3, None)}
+    channels, conversion = conversions[image.encoding]
+    rows = np.frombuffer(image.data, np.uint8).reshape(image.height, image.step)
+    pixels = rows[:, :image.width*channels].reshape(image.height, image.width, channels)
+    return cv2.cvtColor(pixels, conversion) if conversion is not None else pixels
+
+
 class Follower(Node):
     def __init__(self, policy):
         super().__init__("follower")
         self.camera = PersonTracker()
         self.selector = Association(policy) if policy in METHODS else None
         self.controller = Recovery("M2" if self.selector else policy, confirm_switch=bool(self.selector))
+        self.gap = self.declare_parameter("image_gap_s", 0.0).value
+        self.last_stamp = None
         if self.selector:
             self.decisions = (Path(os.environ["RUN_DIR"]) / "candidates.jsonl").open("w", buffering=1)
         self.create_service(FollowFrame, "follow_frame", self.on_frame)
@@ -30,9 +42,16 @@ class Follower(Node):
         image = request.image
         stamp = image.header.stamp
         t = stamp.sec + stamp.nanosec * 1e-9
-        bgra = np.frombuffer(image.data, np.uint8).reshape(image.height, image.width, 4)
+        if self.gap and self.last_stamp is not None and not 0 < t-self.last_stamp <= self.gap:
+            self.camera.reset_tracks()
+            self.controller = Recovery(self.controller.policy, confirm_switch=bool(self.selector))
+        self.last_stamp = t
         started = perf_counter()
-        bgr = cv2.cvtColor(bgra, cv2.COLOR_BGRA2BGR)
+        bgr = to_bgr(image)
+        if self.controller.policy != "M0" and not isfinite(request.yaw):
+            self.controller = Recovery(self.controller.policy, confirm_switch=bool(self.selector))
+            response.state, response.track_id = "WAIT_YAW", -1
+            return response
         hold = False
         if self.selector:
             response.detected, tracks = self.camera.observations(bgr)

@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -e
+cd "$(dirname "$0")/../.."
+root=$PWD
+source /opt/ros/humble/setup.bash
+mkdir -p .runtime/robot-ws
+scripts/setup-tracker
+/usr/bin/python3 -m venv --system-site-packages .runtime/robot-venv
+.runtime/robot-venv/bin/pip install --disable-pip-version-check --no-deps filterpy==1.4.5 python-dotenv==1.2.4
+cd .runtime/robot-ws
+colcon build --base-paths "$root/ros" --cmake-args -DBUILD_TESTING=OFF

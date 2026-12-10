@@ -20,7 +20,7 @@ UNSAFE_RANGE = float(_values["UNSAFE_RANGE"])
 
 # Sensor timing and geometry of sim/worlds/follow.wbt.
 FRAME_MS = 120
-HORIZONTAL_FOV = 1.04
+HORIZONTAL_FOV = float(_values.get("HORIZONTAL_FOV", 1.04))
 WHEEL_RADIUS = 0.045
 AXLE_LENGTH = 0.19
 POLICIES = ("M0", "M1", "M2")

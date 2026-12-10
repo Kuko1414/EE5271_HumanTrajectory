@@ -1,0 +1,14 @@
+[Unit]
+Description=EE5271 Jetson person following (shadow output by default)
+Wants=ee5271-camera@%i.service ee5271-mechdog@%i.service
+After=ee5271-camera@%i.service ee5271-mechdog@%i.service
+
+[Service]
+User=%i
+EnvironmentFile=-/etc/default/ee5271-mechdog
+ExecStart=/home/%i/ee5271-hardware/jetson/mechdog/start vision
+KillSignal=SIGINT
+TimeoutStopSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,14 @@
+[Unit]
+Description=EE5271 MechDog serial telemetry and gait bridge
+
+[Service]
+User=%i
+SupplementaryGroups=dialout
+EnvironmentFile=-/etc/default/ee5271-mechdog
+ExecStart=/home/%i/ee5271-hardware/jetson/mechdog/start serial
+ExecStopPost=/home/%i/ee5271-hardware/jetson/mechdog/start stop
+KillSignal=SIGINT
+TimeoutStopSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -21,7 +21,7 @@ sudo systemctl start "ee5271-camera@$USER"
 
 服务以普通用户身份运行，本次部署为手动启动，SSH 退出后继续发布。2026-12-09 验收时，设备协商模式为 640×480 @ 30 Hz；Jetson 在约 10 秒内收到 150 帧不同图像，按图像时间戳实测 15.39 Hz。150 帧均收到同时间戳的相机信息。项目电脑在 ROS domain 0 通过 Wi-Fi 实际解码了压缩图像。
 
-相机标定文件位置为 `~/.ros/camera_info/mechdog_front.yaml`。当前没有该相机的标定文件，`CameraInfo.k[0]` 为零。Webots 目前把方形 `bgra8` 图像作为 `/follow_frame` 服务请求传入。后续接跟随器时需处理真机的 `rgb8` 编码和矩形图像坐标映射。
+相机标定文件位置为 `~/.ros/camera_info/mechdog_front.yaml`。当前没有该相机的标定文件，`CameraInfo.k[0]` 为零。Webots 送入 `/follow_frame` 的是方形 `bgra8` 图像，Jetson 送入 480p `rgb8`。跟随器按实际编码解码，并对矩形图像等比补边及反算框坐标。[Jetson 跟随话题](../mechdog/README.md)
 
 ## 在同型设备重新部署
 

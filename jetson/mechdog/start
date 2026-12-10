@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+set -e
+cd "$(dirname "$0")/../.."
+source /opt/ros/humble/setup.bash
+source .runtime/robot-ws/install/setup.bash
+mode=$1
+shift
+case "$mode" in
+  serial)
+    exec ros2 run mechdog_bridge mechdog_node --ros-args -p extended_imu:="${MECHDOG_EXTENDED_IMU:-false}" "$@"
+    ;;
+  stop)
+    exec .runtime/robot-ws/install/mechdog_bridge/lib/mechdog_bridge/mechdog_node --stop-only
+    ;;
+  vision)
+    policy=${MECHDOG_POLICY:-M0}
+    require_yaw=true
+    if [[ "$policy" == M0 ]]; then require_yaw=false; fi
+    export PYTHONPATH="$PWD:$PWD/.runtime/tracker:$PYTHONPATH"
+    export OPENBLAS_NUM_THREADS=1
+    mkdir -p runs
+    export RUN_DIR
+    RUN_DIR=$(mktemp -d "$PWD/runs/jetson-XXXXXXXX")
+    .runtime/robot-venv/bin/python -m follow.node "$policy" --ros-args -p image_gap_s:=0.35 &
+    follower=$!
+    ros2 run mechdog_bridge frame_client --ros-args -p require_yaw:="$require_yaw" \
+      -r /follow/cmd_vel:="${MECHDOG_FOLLOW_OUTPUT:-/follow/cmd_vel}" "$@" &
+    client=$!
+    trap 'kill "$client" "$follower" 2>/dev/null || true' EXIT
+    wait -n "$follower" "$client"
+    ;;
+  *) echo "Usage: $0 serial|vision|stop" >&2; exit 2 ;;
+esac

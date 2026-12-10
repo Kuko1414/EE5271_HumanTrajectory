@@ -49,7 +49,8 @@ class Recovery:
                     self.missing_since = None
                     self.history.clear()
             if self.state == "FOLLOW":
-                self.history.append((t, yaw + bearing))
+                if self.policy != "M0":
+                    self.history.append((t, yaw + bearing))
                 angular = max(-0.16, min(0.16, 1.3 * bearing))
                 size_error = TARGET_HEIGHT - (y2 - y1) / height
                 if size_error > 0.015 and abs(error) < 0.25 and clearance >= FRONT_STOP:
@@ -63,7 +64,8 @@ class Recovery:
         if self.missing_since is None:
             self.missing_since = t
             self.origin = yaw
-            self.first_sign = self.search_direction(yaw)
+            if self.policy != "M0":
+                self.first_sign = self.search_direction(yaw)
             self.reversed = False
             self.finished_scan = False
         age = t - self.missing_since
