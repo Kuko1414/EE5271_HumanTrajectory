@@ -10,7 +10,7 @@
 
 真机的 Jetson Orin Nano Super 已接入 iC700 USB 摄像头。ROS 2 Humble 发布 `/camera/image_raw`、`/camera/camera_info`，局域网预览可订阅 `/camera/image_raw/compressed`。[相机启动、订阅和部署](jetson/camera/README.md)
 
-MechDog 串口桥订阅 `/cmd_vel`，发布前向超声波、板载倾角及电压。真机视觉复用 `/follow_frame`，默认 M0 的拟执行速度和逐帧状态分别发布到 `/follow/cmd_vel`、`/follow/decision`，底盘启动时锁定。原厂固件缺少偏航反馈，文档附有供板载 MPU6050 使用的可选程序。[真机话题、步态档位和启动方式](jetson/mechdog/README.md)
+MechDog 串口桥订阅 `/cmd_vel`，发布前向超声波、板载姿态及电压。当前 QMI8658 兼容程序已提供实测相对偏航，Jetson 通过 `/mechdog/rpy.vector.z` 发布弧度值。真机视觉复用 `/follow_frame`，默认 M0 的拟执行速度和逐帧状态分别发布到 `/follow/cmd_vel`、`/follow/decision`，底盘启动时锁定。[真机话题、偏航验收和步态限制](jetson/mechdog/README.md)
 
 ## 实验地图
 

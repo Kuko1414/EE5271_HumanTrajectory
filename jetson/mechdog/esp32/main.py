@@ -5,6 +5,7 @@ stationary at boot for gyro bias sampling; positive yaw must be verified
 by turning the chassis left by hand. This file is installed on the ESP32
 separately from the Jetson packages.
 """
+import struct
 import time
 
 import Hiwonder
@@ -12,11 +13,26 @@ import Hiwonder_IIC
 from HW_MechDog import MechDog
 
 
-MPU_ADDR = 0x68
 YAW_SIGN = 1
 LEASE_MS = 350
 # The Jetson bridge uses only forward gaits supported by this firmware.
 GAITS = {0: (0, 0), 1: (50, -30), 2: (50, -15), 3: (80, 0), 4: (50, 15), 5: (50, 30)}
+
+
+def gyro_z_reader(bus):
+    # The vendor IMU driver has already initialized the sensor and its range.
+    devices = bus.scan()
+    for addr in (0x6A, 0x6B):
+        if addr in devices and bus.readfrom_mem(addr, 0x00, 1)[0] == 0x05:
+            fs = (bus.readfrom_mem(addr, 0x04, 1)[0] >> 4) & 7
+            sensitivity = 2048 >> fs  # QMI8658, LSB per degree/second
+            return lambda: struct.unpack('<h', bus.readfrom_mem(addr, 0x3F, 2))[0] / sensitivity
+    for addr in (0x68, 0x69):
+        if addr in devices and (bus.readfrom_mem(addr, 0x75, 1)[0] & 0x7E) == 0x68:
+            fs = (bus.readfrom_mem(addr, 0x1B, 1)[0] >> 3) & 3
+            sensitivity = (131.0, 65.5, 32.8, 16.4)[fs]
+            return lambda: struct.unpack('>h', bus.readfrom_mem(addr, 0x47, 2))[0] / sensitivity
+    raise OSError('No supported MechDog gyro on I2C bus')
 
 
 def run():
@@ -26,18 +42,11 @@ def run():
     bus = Hiwonder_IIC.IIC(1)
     imu = Hiwonder_IIC.MPU(bus)
     sonar = Hiwonder_IIC.I2CSonar(bus)
-    # MPU-6050 GYRO_CONFIG.FS_SEL selects the sensitivity in LSB/(deg/s).
-    fs = (bus.readfrom_mem(MPU_ADDR, 0x1B, 1)[0] >> 3) & 3
-    sensitivity = (131.0, 65.5, 32.8, 16.4)[fs]
-
-    def raw_z():
-        high, low = bus.readfrom_mem(MPU_ADDR, 0x47, 2)
-        raw = (high << 8) | low
-        return raw - 65536 if raw >= 32768 else raw
+    gyro_z = gyro_z_reader(bus)
 
     bias = 0.
     for _ in range(100):
-        bias += raw_z()
+        bias += gyro_z()
         time.sleep_ms(20)
     bias /= 100
     yaw = 0.
@@ -46,7 +55,7 @@ def run():
     try:
         while True:
             now = time.ticks_ms()
-            yaw += YAW_SIGN * (raw_z()-bias) / sensitivity * time.ticks_diff(now, previous) / 1000
+            yaw += YAW_SIGN * (gyro_z() - bias) * time.ticks_diff(now, previous) / 1000
             previous = now
             if mode and time.ticks_diff(now, last_motion) >= LEASE_MS:
                 mode = 0

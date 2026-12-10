@@ -7,7 +7,7 @@
 | 工作 | 截至 12 月 10 日的进度 |
 | --- | --- |
 | 感知与仿真 | 已接通 Webots RGB → ROS 2 → YOLOv5s v6.0 → SORT → 差速轮控制。检测权重、依赖版本和运行命令见 [README](README.md)。 |
-| 真机话题 | Jetson 的 480p 相机、MechDog 超声波、X/Y 倾角、电压与 M0 影子决策已联通。真实 `/cmd_vel` 默认锁定。M1/M2 地面恢复试验待板载偏航和近似原地转身验收。[板端接口与测试](jetson/mechdog/README.md) |
+| 真机话题 | Jetson 的 480p 相机、超声波、倾角、电压与 M0 影子决策已联通。QMI8658 相对偏航已通过 FT232R 功能 7 与 ROS 话题验收。真实 `/cmd_vel` 默认锁定，M1/M2 地面恢复仍待近似原地转身的步态验收。[板端接口与测试](jetson/mechdog/README.md) |
 | 恢复策略 | M0 原地等待、M1 固定先向左扫描、M2 按视觉历史选择首转方向均已实现并试跑。三者共用丢失停车、重新确认和正常跟随控制。 |
 | 试跑证据 | 在六间房的教学楼，M2 在试跑挡板移开后 6.72 s 恢复稳定跟随，在试跑右转结束后 10.68 s 恢复稳定跟随。两次均无碰撞或过近跟随。[遮挡记录](demo/wing/occlusion/result.json) · [转向记录](demo/wing/turn/result.json) |
 | 正式评估与展示 | **15/15 已验收**。正式报告、配对结果图和含两段实跑录像的英文幻灯片初稿已完成。两人讲解录制与课程提交待完成。[正式报告](results/report.md) · [幻灯片](presentation/EE5271-person-following.pptx) |
