@@ -29,11 +29,11 @@ class FirstSearch:
         self.side = ""
 
     def update(self, state, w, capture):
-        if state == "FOLLOW" or state == "TIMEOUT":
+        if state in ("FOLLOW", "TIMEOUT", "STOPPED"):
             self.seen, self.loss, self.side = state == "FOLLOW", None, ""
         elif state not in ("WAIT", "CONFIRM", "SEARCH", "HOLD_ID"):
-            if not self.side:
-                self.seen, self.loss = False, None
+            # A missing sensor sample hides the arrow for this callback. The
+            # next fresh controller decision still belongs to the same track loss.
             return "", False
         if self.seen and self.loss is None and state == "WAIT":
             self.loss = capture
