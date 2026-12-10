@@ -29,10 +29,13 @@ sudo systemctl start "ee5271-camera@$USER"
 
 ```bash
 sudo apt install ros-humble-usb-cam v4l-utils
+bash jetson/camera/build-clock
 sudo install -D -m 0755 jetson/camera/start /usr/local/lib/ee5271/usb-camera
 sudo install -m 0644 jetson/camera/ee5271-camera@.service /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl start "ee5271-camera@$USER"
 ```
+
+Humble 的 usb_cam 0.8.1 在把 V4L2 单调时钟换算到 ROS 时间时，多除了一次 1000，使帧龄随服务启动时刻变化。上面的构建在用户目录应用上游的一行修正，保留原始采集时间。重新部署后以新收到的图像 header 和接收时刻核对帧龄。[上游修正 #267](https://github.com/ros-drivers/usb_cam/pull/267)
 
 在其他 USB 采集设备上前台运行时，可用 `CAMERA_DEVICE=/dev/video0 ./jetson/camera/start` 指定端点。使用同一摄像头前先停止后台相机服务。

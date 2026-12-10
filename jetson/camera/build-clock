@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Backport ros-drivers/usb_cam#267 to the Humble 0.8.1 capture driver.
+set -e
+cd "$(dirname "$0")/../.."
+mkdir -p .runtime/camera-clock/src/usb_cam
+cd .runtime/camera-clock
+curl --fail --location --retry 2 -o usb_cam-0.8.1.tar.gz https://codeload.github.com/ros-drivers/usb_cam/tar.gz/refs/tags/0.8.1
+echo 'c2492808bf7b7f7df65f15b361f9b5707f80e40c9eea035d20961244d86e6875  usb_cam-0.8.1.tar.gz' | sha256sum -c
+tar xzf usb_cam-0.8.1.tar.gz --strip-components=1 -C src/usb_cam
+sed -i 's@epoch_time.tv_usec / 1000.0@epoch_time.tv_usec@' src/usb_cam/include/usb_cam/utils.hpp
+source /opt/ros/humble/setup.bash
+MAKEFLAGS=-j2 colcon build --base-paths src --packages-select usb_cam --cmake-args -DBUILD_TESTING=OFF -DCMAKE_BUILD_TYPE=Release

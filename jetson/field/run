@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -e
+cd "$(dirname "$0")/../.."
+source /opt/ros/humble/setup.bash
+source .runtime/robot-ws/install/setup.bash
+tool=$1
+shift
+exec /usr/bin/python3 -m "jetson.field.$tool" "$@"

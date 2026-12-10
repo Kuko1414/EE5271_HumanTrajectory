@@ -13,7 +13,7 @@ Jetson 运行 ROS 2 Humble、相机、YOLO/SORT、跟随状态机和串口桥。
 | `/mechdog/enable_motion` | `std_srvs/SetBool` 服务 | 每次启动默认 false。解锁同时清掉旧命令，等待新 Twist。false 立即写停车指令。 |
 | `/follow_frame` | `recovery_interfaces/srv/FollowFrame` | 复用原决策服务。真实图像保留采集时间戳。本机视觉支持有行填充的 RGB/BGR/BGRA/RGBA 8 位图像。 |
 | `/follow/decision` | `recovery_interfaces/msg/FollowDecision` | 正常决策包含相机 header、状态、原图 `[x1,y1,x2,y2]`、SORT ID、检测标志、推理耗时及 Twist。无目标 ID 为 −1。等待/超时事件发零速度。 |
-| `/follow/cmd_vel` | `geometry_msgs/Twist` | 默认的影子输出。可观察视觉控制器打算如何移动，串口桥只监听 `/cmd_vel`。 |
+| `/follow/cmd_vel` | `geometry_msgs/Twist` | 默认影子输出，只有 FOLLOW 可以带非零速度，串口桥只监听 `/cmd_vel`。首个 SEARCH 的方向保留在 `/follow/decision.command.angular.z`。 |
 
 ### 板端操作
 

@@ -62,7 +62,9 @@ class FrameClient(Node):
             msg.command, msg.box = reply.command, reply.box
             msg.detected, msg.track_id, msg.inference_ms = reply.detected, reply.track_id, reply.inference_ms
         self.decision.publish(msg)
-        self.twist.publish(msg.command)
+        # SEARCH keeps its signed prediction in FollowDecision. The physical dog
+        # stays still until a fresh target has been confirmed again.
+        self.twist.publish(msg.command if state == "FOLLOW" else Twist())
 
     def tick(self):
         now = self.get_clock().now().nanoseconds / 1e9
