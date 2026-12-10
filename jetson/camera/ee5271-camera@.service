@@ -1,0 +1,11 @@
+[Unit]
+Description=EE5271 USB camera (ROS 2 Humble)
+
+[Service]
+User=%i
+SupplementaryGroups=video
+ExecStart=/usr/local/lib/ee5271/usb-camera
+KillSignal=SIGINT
+
+[Install]
+WantedBy=multi-user.target

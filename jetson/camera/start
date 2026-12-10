@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -e
+source /opt/ros/humble/setup.bash
+
+device=${CAMERA_DEVICE:-/dev/v4l/by-id/usb-Sonix_Technology_Co.__Ltd._iC700_720P_HD_SN0001-video-index0}
+device=$(realpath -e -- "$device")
+exec ros2 run usb_cam usb_cam_node_exe --ros-args \
+  -r __ns:=/camera -r __node:=front_camera \
+  -p video_device:="$device" -p io_method:=mmap \
+  -p image_width:=640 -p image_height:=480 -p framerate:=30.0 \
+  -p pixel_format:=yuyv2rgb -p frame_id:=camera_optical_frame \
+  -p camera_name:=mechdog_front \
+  -p camera_info_url:="file://${HOME}/.ros/camera_info/mechdog_front.yaml"

@@ -8,6 +8,8 @@
 
 双人换位挑战复用同一 YOLO 权重，让 A、B 在挡板后交叉，B 先出现。三种选人规则在三种衣着和两个方向上共跑 18 次。最大框跟对 0/6，仅看上衣跟对 2/6，结合上衣和裤子跟对 4/6。可用 `EE5271_SIM_IMAGE=ee5271-course:phase-b-review .venv/bin/python -m follow.identity_batch` 复现，单次入口为 `./scripts/run swap-same-shirt-left shirt-pants`。[双人报告与盲猜视频](results/identity/README.md)
 
+真机的 Jetson Orin Nano Super 已接入 iC700 USB 摄像头。ROS 2 Humble 发布 `/camera/image_raw`、`/camera/camera_info`，局域网预览可订阅 `/camera/image_raw/compressed`。[相机启动、订阅和部署](jetson/camera/README.md)
+
 ## 实验地图
 
 五个场景共用一层 18 × 16 m 的教学楼。西入口通向东西主走廊。北侧为档案室、设计工作室和阅览室，南侧为储藏室、工坊和研讨室。东西两处横向通道和房间侧门形成回路。桌椅、置物架、隔墙和移动挡板都参与碰撞统计。
