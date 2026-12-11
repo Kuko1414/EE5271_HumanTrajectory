@@ -13,6 +13,27 @@ from .perception import PersonTracker
 from .recovery import Recovery
 
 
+def timed_frames(cap, fps):
+    """Yield each frame on its playback clock and flag the project's inference cadence."""
+    previous_t = None
+    last_slot = -1
+    while True:
+        ok, frame = cap.read()
+        if not ok:
+            break
+        pts = cap.get(cv2.CAP_PROP_POS_MSEC) / 1000
+        if previous_t is None:
+            origin, t = pts, 0.
+        else:
+            t = pts - origin
+            # Some MPEG-2 readers expose a negative missing-PTS sentinel.
+            if origin < 0 or not math.isfinite(t) or t <= previous_t:
+                t = previous_t + 1/fps
+        slot = math.floor(t * 1000 / FRAME_MS + 1e-7)
+        yield t, frame, slot != last_slot
+        previous_t, last_slot = t, slot
+
+
 def draw(frame, t, state, track, side):
     view = cv2.copyMakeBorder(frame, 0, 48, 0, 0, cv2.BORDER_CONSTANT)
     if track is not None:
@@ -42,8 +63,6 @@ def predict(source, folder, policy_name="M2", gamma=1.0):
     events = []
     view = None
     written = 0
-    last_slot = -1
-    previous_t = None
     try:
         if not writer.isOpened():
             raise OSError("OpenCV could not open the H.264 encoder")
@@ -51,27 +70,12 @@ def predict(source, folder, policy_name="M2", gamma=1.0):
             table = csv.writer(stream, lineterminator="\n")
             table.writerow(("video_s", "state", "track_id", "x1", "y1", "x2", "y2",
                             "first_arrow", "held_arrow"))
-            while True:
-                ok, frame = cap.read()
-                if not ok:
-                    break
-                pts = cap.get(cv2.CAP_PROP_POS_MSEC) / 1000
-                if previous_t is None:
-                    origin = pts
-                    t = 0.
-                else:
-                    t = pts - origin
-                    # Some MPEG-2 readers expose a negative missing-PTS sentinel.
-                    if origin < 0 or not math.isfinite(t) or t <= previous_t:
-                        t = previous_t + 1/fps
-                previous_t = t
+            for t, frame, sample in timed_frames(cap, fps):
                 while written < math.ceil(t*out_fps - 1e-7):
                     writer.write(view)
                     written += 1
-                slot = math.floor(t * 1000 / FRAME_MS + 1e-7)
-                if slot == last_slot:
+                if not sample:
                     continue
-                last_slot = slot
                 if lut is not None:
                     frame = cv2.LUT(frame, lut)
                 _, track = tracker.observe(frame)
@@ -86,7 +90,7 @@ def predict(source, folder, policy_name="M2", gamma=1.0):
                 view = draw(frame, t, state, track, side)
             if view is None:
                 raise ValueError(f"No video frames in {source}")
-            while written < math.ceil((previous_t + 1/fps)*out_fps - 1e-7):
+            while written < math.ceil((t + 1/fps)*out_fps - 1e-7):
                 writer.write(view)
                 written += 1
     finally:

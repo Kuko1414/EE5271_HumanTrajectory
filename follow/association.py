@@ -33,6 +33,9 @@ class Association:
     def select(self, bgr, tracks, yaw, predicted):
         hsv = cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV)
         features = [clothing(hsv, track) for track in tracks]
+        return self.select_features(tracks, features, bgr.shape[1], yaw, predicted)
+
+    def select_features(self, tracks, features, width, yaw, predicted):
         candidates = [dict(id=int(tr[4]), box=[int(v) for v in tr[:4]]) for tr in tracks]
         if self.template is None:
             if len(tracks) != 1 or tracks[0][4] != self.initial_id:
@@ -48,7 +51,7 @@ class Association:
 
         for tr, feat, c in zip(tracks, features, candidates):
             shirt, pants = np.sqrt(self.template * feat).sum(axis=1)
-            error = 0.5 - (tr[0] + tr[2]) / (2 * bgr.shape[1])
+            error = 0.5 - (tr[0] + tr[2]) / (2 * width)
             bearing = yaw + atan(2 * error * tan(HORIZONTAL_FOV / 2))
             delta = 0. if predicted is None else (bearing - predicted + pi) % (2*pi) - pi
             motion = max(0., 1 - abs(delta)/(HORIZONTAL_FOV/2))
