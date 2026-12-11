@@ -1,0 +1,3 @@
+event,start_s,end_s,side,first_absent_frame,end_frame_exclusive,scope
+1,53.360000,60.640000,RIGHT,1226,1326,empty_walkway
+2,72.960000,79.960000,LEFT,1632,1720,empty_walkway

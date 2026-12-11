@@ -1,0 +1,10 @@
+scene,source_frame,time_s,torso_x,torso_y,state,selected_id,x1,y1,x2,y2,follow_contains_torso
+shop,210,8.4,222,125,FOLLOW,4,215,71,241,165,1
+shop,240,9.6,198,139,FOLLOW,1,304,63,331,113,0
+shop,270,10.8,199,140,FOLLOW,15,185,120,211,180,1
+shop,300,12.0,225,132,FOLLOW,17,214,67,241,168,1
+shop,330,13.2,239,117,FOLLOW,17,229,70,252,145,1
+walk,121,5.079711,187,186,WAIT,-1,,,,,0
+walk,151,6.279711,176,152,WAIT,-1,,,,,0
+walk,181,7.479711,213,188,WAIT,-1,,,,,0
+walk,211,8.6797,280,269,WAIT,-1,,,,,0

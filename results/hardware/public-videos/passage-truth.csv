@@ -1,0 +1,6 @@
+event,start_s,end_s,side,first_absent_frame,end_frame_exclusive,scope
+1,36.400000,38.400000,LEFT,910,960,multi_foreground_2s
+2,50.400000,52.400000,LEFT,1260,1310,multi_foreground_2s
+3,70.800000,72.800000,LEFT,1770,1820,multi_foreground_2s
+4,75.240000,77.240000,LEFT,1881,1931,multi_foreground_2s
+5,90.520000,92.520000,LEFT,2263,2313,multi_foreground_2s

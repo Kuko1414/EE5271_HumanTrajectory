@@ -24,7 +24,7 @@ def draw(frame, t, state, track, side):
         cv2.arrowedLine(view, (x, 45), (x + (step if side == "RIGHT" else -step), 45),
                         (0, 210, 255), 6, tipLength=.24)
     cv2.putText(view, f"{t:.2f}s   {state}   {side}", (12, view.shape[0]-15),
-                cv2.FONT_HERSHEY_SIMPLEX, .75, (245, 245, 245), 1, cv2.LINE_AA)
+                cv2.FONT_HERSHEY_SIMPLEX, min(.75, view.shape[1]/460), (245, 245, 245), 1, cv2.LINE_AA)
     return view
 
 
@@ -58,9 +58,12 @@ def predict(source, folder, policy_name="M2", gamma=1.0):
                 pts = cap.get(cv2.CAP_PROP_POS_MSEC) / 1000
                 if previous_t is None:
                     origin = pts
-                t = pts - origin
-                if previous_t is not None and t <= previous_t:
-                    t = previous_t + 1/fps
+                    t = 0.
+                else:
+                    t = pts - origin
+                    # Some MPEG-2 readers expose a negative missing-PTS sentinel.
+                    if origin < 0 or not math.isfinite(t) or t <= previous_t:
+                        t = previous_t + 1/fps
                 previous_t = t
                 while written < math.ceil(t*out_fps - 1e-7):
                     writer.write(view)
