@@ -1,0 +1,4 @@
+event,start_s,end_s,side,prediction_s,prediction,result
+1,7.28,18.24,RIGHT,11.400,LEFT,wrong
+2,21.4,23.04,LEFT,21.480,LEFT,correct
+3,26.4,29.64,RIGHT,28.080,LEFT,wrong

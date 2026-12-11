@@ -10,6 +10,7 @@ from geometry_msgs.msg import Twist, Vector3Stamped
 from recovery_interfaces.msg import FollowDecision
 from sensor_msgs.msg import CompressedImage, Range
 from std_msgs.msg import Bool, UInt8
+from follow.first_search import FirstSearch
 
 TYPES = {"/camera/image_raw/compressed": CompressedImage, "/follow/decision": FollowDecision,
          "/mechdog/rpy": Vector3Stamped, "/mechdog/front_range": Range,
@@ -20,27 +21,6 @@ NS = 1_000_000_000
 
 def stamp(header):
     return header.stamp.sec * NS + header.stamp.nanosec
-
-
-class FirstSearch:
-    def __init__(self):
-        self.seen = False
-        self.loss = None
-        self.side = ""
-
-    def update(self, state, w, capture):
-        if state in ("FOLLOW", "TIMEOUT", "STOPPED"):
-            self.seen, self.loss, self.side = state == "FOLLOW", None, ""
-        elif state not in ("WAIT", "CONFIRM", "SEARCH", "HOLD_ID"):
-            # A missing sensor sample hides the arrow for this callback. The
-            # next fresh controller decision still belongs to the same track loss.
-            return "", False
-        if self.seen and self.loss is None and state == "WAIT":
-            self.loss = capture
-        first = self.seen and state == "SEARCH" and not self.side and w != 0
-        if first:
-            self.side = "LEFT" if w > 0 else "RIGHT"
-        return self.side, first
 
 
 class View:
