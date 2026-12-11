@@ -3,6 +3,8 @@ from math import atan, tan
 
 from .config import FRONT_STOP, HORIZONTAL_FOV, TARGET_HEIGHT
 
+LOSS_TIMEOUT_S = 8.0
+
 
 class Recovery:
     def __init__(self, policy, confirm_switch=False):
@@ -71,7 +73,7 @@ class Recovery:
         age = t - self.missing_since
         if hold:
             self.state = "HOLD_ID"
-        elif age >= 8.0:
+        elif age >= LOSS_TIMEOUT_S:
             self.state = "TIMEOUT"
         elif age >= 0.36 and self.policy != "M0":
             offset = (yaw - self.origin) * self.first_sign

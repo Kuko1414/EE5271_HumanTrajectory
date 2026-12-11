@@ -15,6 +15,7 @@ from .association import Association
 from .identity_scene import METHODS
 from .perception import PersonTracker
 from .recovery import Recovery
+from .target_lock import TargetLock, frame_decision
 
 
 def to_bgr(image):
@@ -31,12 +32,21 @@ class Follower(Node):
         super().__init__("follower")
         self.camera = PersonTracker()
         self.selector = Association(policy) if policy in METHODS else None
-        self.controller = Recovery("M2" if self.selector else policy, confirm_switch=bool(self.selector))
+        if policy == "M2-lock":
+            self.controller = TargetLock()
+        else:
+            self.controller = Recovery("M2" if self.selector else policy, confirm_switch=bool(self.selector))
         self.gap = self.declare_parameter("image_gap_s", 0.0).value
         self.last_stamp = None
         if self.selector:
             self.decisions = (Path(os.environ["RUN_DIR"]) / "candidates.jsonl").open("w", buffering=1)
         self.create_service(FollowFrame, "follow_frame", self.on_frame)
+
+    def reset_controller(self):
+        if isinstance(self.controller, TargetLock):
+            self.controller = TargetLock(template=self.controller.appearance.template)
+        else:
+            self.controller = Recovery(self.controller.policy, confirm_switch=bool(self.selector))
 
     def on_frame(self, request, response):
         image = request.image
@@ -44,15 +54,14 @@ class Follower(Node):
         t = stamp.sec + stamp.nanosec * 1e-9
         if self.gap and self.last_stamp is not None and not 0 < t-self.last_stamp <= self.gap:
             self.camera.reset_tracks()
-            self.controller = Recovery(self.controller.policy, confirm_switch=bool(self.selector))
+            self.reset_controller()
         self.last_stamp = t
         started = perf_counter()
         bgr = to_bgr(image)
         if self.controller.policy != "M0" and not isfinite(request.yaw):
-            self.controller = Recovery(self.controller.policy, confirm_switch=bool(self.selector))
+            self.reset_controller()
             response.state, response.track_id = "WAIT_YAW", -1
             return response
-        hold = False
         if self.selector:
             response.detected, tracks = self.camera.observations(bgr)
             predicted = self.controller.projected_bearing() if self.controller.history else None
@@ -60,11 +69,12 @@ class Follower(Node):
             hold = reason in ("weak-appearance", "small-margin")
             self.decisions.write(json.dumps(dict(t=round(t, 3), reason=reason, predicted_bearing=predicted, candidates=candidates,
                                                  selected=int(track[4]) if track is not None else -1)) + "\n")
+            decision = self.controller.step(t, request.yaw, request.front_clearance, track, image.width, image.height, hold)
         else:
-            response.detected, track = self.camera.observe(bgr)
+            response.detected, track, decision = frame_decision(
+                self.controller, self.camera, bgr, t, request.yaw, request.front_clearance)
         response.inference_ms = (perf_counter() - started) * 1000
-        state, linear, angular = self.controller.step(
-            t, request.yaw, request.front_clearance, track, image.width, image.height, hold)
+        state, linear, angular = decision
         response.command.linear.x = linear
         response.command.angular.z = angular
         response.state = state

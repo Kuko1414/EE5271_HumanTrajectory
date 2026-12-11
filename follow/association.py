@@ -23,6 +23,11 @@ def clothing(hsv, track):
     return np.stack(bands)
 
 
+def clothing_features(bgr, tracks):
+    hsv = cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV)
+    return [clothing(hsv, track) for track in tracks]
+
+
 class Association:
     def __init__(self, method):
         self.method = method
@@ -31,9 +36,7 @@ class Association:
         self.template = None
 
     def select(self, bgr, tracks, yaw, predicted):
-        hsv = cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV)
-        features = [clothing(hsv, track) for track in tracks]
-        return self.select_features(tracks, features, bgr.shape[1], yaw, predicted)
+        return self.select_features(tracks, clothing_features(bgr, tracks), bgr.shape[1], yaw, predicted)
 
     def select_features(self, tracks, features, width, yaw, predicted):
         candidates = [dict(id=int(tr[4]), box=[int(v) for v in tr[:4]]) for tr in tracks]

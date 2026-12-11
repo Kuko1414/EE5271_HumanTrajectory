@@ -40,6 +40,8 @@ ros2 service call /mechdog/enable_motion std_srvs/srv/SetBool '{data: false}'
 - 真机相机尚未标定。当前沿用仿真水平视场角 1.04 rad 和框高目标 0.65，供影子试跑。实测视场角与合适的全身框高后，在 Jetson 项目根目录的 `.env` 设置 `HORIZONTAL_FOV`、`TARGET_HEIGHT`。相机帧不提供真实人机距离，原 Webots 真值评分和轮式里程计不移植为传感器数据。
 - 实际跟随需现场单独启用：在 `/etc/default/ee5271-mechdog` 中指定 `MECHDOG_FOLLOW_OUTPUT=/cmd_vel` 并重启视觉服务，再由操作者用 `/mechdog/enable_motion` 主动解锁。选择策略用 `MECHDOG_POLICY=M0` 等。只保留一个运动命令来源。
 
+单人目标修复版可在上述环境文件中选择 `MECHDOG_POLICY=M2-lock`，影子输出设为 `MECHDOG_FOLLOW_OUTPUT=/follow/cmd_vel`，重启视觉服务加载。开场让目标单独入镜，确认后按 ID 跟随，搜索时用衣着重新确认。已有基线使用 `MECHDOG_POLICY=M2`。[影子验收与回放结果](../../results/hardware/m2-lock/README.md)
+
 ### 板载 IMU 相对偏航
 
 这台 MechDog 已通过 Windows COM5 写入并读回[兼容版 main.py](esp32/main.py)。程序沿用厂商 IMU 初始化，按芯片 ID 区分 QMI8658（0x6A/0x6B）和 MPU-6050（0x68/0x69）。在这块 QMI 板的已初始化配置下，从 CTRL3 读取量程，按小端有符号 16 位读 Z 陀螺；MPU 路径使用自己的量程寄存器和大端读数。开机将机身水平静置约 2 s 估计零偏，随后输出相对上电朝向的角度。长时间积分会漂移。[QST 芯片手册](https://www.qstcorp.com/upload/pdf/202301/13-52-25%20QMI8658A%20Datasheet%20Rev%20A.pdf)

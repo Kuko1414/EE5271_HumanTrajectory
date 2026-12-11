@@ -11,6 +11,7 @@ from .config import FRAME_MS
 from .first_search import FirstSearch
 from .perception import PersonTracker
 from .recovery import Recovery
+from .target_lock import TargetLock, frame_decision
 
 
 def timed_frames(cap, fps):
@@ -50,7 +51,8 @@ def draw(frame, t, state, track, side):
 
 
 def predict(source, folder, policy_name="M2", gamma=1.0):
-    tracker, policy, arrow = PersonTracker(), Recovery(policy_name), FirstSearch()
+    tracker, arrow = PersonTracker(), FirstSearch()
+    policy = TargetLock() if policy_name == "M2-lock" else Recovery(policy_name)
     lut = np.rint(255 * (np.arange(256) / 255) ** gamma).astype(np.uint8) if gamma != 1 else None
     cap = cv2.VideoCapture(str(source))
     if not cap.isOpened():
@@ -78,9 +80,8 @@ def predict(source, folder, policy_name="M2", gamma=1.0):
                     continue
                 if lut is not None:
                     frame = cv2.LUT(frame, lut)
-                _, track = tracker.observe(frame)
                 # A fixed camera has constant relative yaw. Zero clearance disables forward travel.
-                state, _, w = policy.step(t, 0., 0., track, width, height)
+                _, track, (state, _, w) = frame_decision(policy, tracker, frame, t, 0., 0.)
                 side, first = arrow.update(state, w, t)
                 if first:
                     events.append((t, side))
@@ -119,7 +120,7 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("video", type=Path)
     p.add_argument("output", type=Path)
-    p.add_argument("--policy", choices=("M2", "M2-last"), default="M2")
+    p.add_argument("--policy", choices=("M2", "M2-last", "M2-lock"), default="M2")
     p.add_argument("--gamma", type=float, default=1.0, help="Pixel exponent: below 1 brightens, above 1 darkens")
     p.add_argument("--truth", type=Path, help="CSV of independently marked exit intervals")
     args = p.parse_args()
