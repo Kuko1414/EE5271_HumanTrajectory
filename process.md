@@ -8,7 +8,7 @@
 | --- | --- |
 | 感知与仿真 | 已接通 Webots RGB → ROS 2 → YOLOv5s v6.0 → SORT → 差速轮控制。检测权重、依赖版本和运行命令见 [README](README.md)。 |
 | 真机话题 | Jetson 已部署 480p 相机、串口桥和 M2。12 月 10 日第二条真人锁定试拍收到 2,287 帧、278 条偏航、192 条有效净距，记录到 106 条 FOLLOW 和一次向右 SEARCH。回放在 27.2 s 显示箭头，112 条步态均为 0。正式上地跟随和预测准确率待测。[试拍与实拍流程](jetson/field/README.md) |
-| 固定机位预测 | 首段 36 秒录像三次出画，空窗内首预测正确 1 次。12 月 11 日另拍 75 秒视频，四次出画中有三支箭头提早出现；按既定空窗口径为 1 次正确、3 次无新预测。回看每次实际显示的首方向，3 次正确、1 次错误。[首段计分](results/hardware/video-exits-scores.csv) · [新录像明细](results/hardware/video-retake-20261211.csv) |
+| 固定机位预测 | 首段 36 秒录像三次出画，空窗内首预测正确 1 次。12 月 11 日另拍 75 秒视频，M2 与 M2-last 在四次出画给出了相同的首箭头。实际显示方向均为 3 对 1 错。按既定空窗口径，两版均为 1 次正确、3 次无新预测。[首段计分](results/hardware/video-exits-scores.csv) · [新录像明细](results/hardware/video-retake-20261211.csv) · [策略对照](results/hardware/video-policy-pair-20261211.csv) |
 | 恢复策略 | M0 原地等待、M1 固定先向左扫描、M2 按视觉历史选择首转方向均已实现并试跑。三者共用丢失停车、重新确认和正常跟随控制。 |
 | 试跑证据 | 在六间房的教学楼，M2 在试跑挡板移开后 6.72 s 恢复稳定跟随，在试跑右转结束后 10.68 s 恢复稳定跟随。两次均无碰撞或过近跟随。[遮挡记录](demo/wing/occlusion/result.json) · [转向记录](demo/wing/turn/result.json) |
 | 正式评估与展示 | **15/15 已验收**。正式报告、配对结果图和含两段实跑录像的英文幻灯片初稿已完成。两人讲解录制与课程提交待完成。[正式报告](results/report.md) · [幻灯片](presentation/EE5271-person-following.pptx) |

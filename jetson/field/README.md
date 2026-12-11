@@ -38,6 +38,16 @@ PYTHONPATH="$PWD/.runtime/tracker" python3 -m follow.video \
 
 12 月 11 日单独用 Jetson USB 相机另录 75.06 s，保存 1,496 个原始 JPEG 和采集戳。开场摆位之后，四次横向出画依次为左、右、左、右。前三次有再次入画，第四次以片尾为观察终点。先从原片标注，再按同一模型与节拍回放。沿用上表的空窗计分，只有第四次产生新箭头，方向正确；其余三次均无新箭头。逐帧检查显示前三支箭头在完全出画前 0.80、0.40、0.32 s 已出现，第四支在出画后 0.08 s 出现。就各次连续丢失期间实际发出的首方向而言，四支箭头依次为左、右、右、右，第三次方向错误。这是对显示时机的补充观察。原片、带箭头 MP4 和逐帧表位于 `runs/video-only/take-20261211T063935Z/`。[新录像逐次结果](../../results/hardware/video-retake-20261211.csv)
 
+在同一条 75 秒录像上复跑两版选向。M2 用最近六帧以内的目标方位外推 0.4 s，`M2-last` 用最后一个目标方位。两版共用同一份原片与出画标注，626 个采样时刻的状态、框、跟踪 ID、箭头方向及出现时间完全一致。第三次本应向左，42.72 s 的框在行人身上，42.84 s 又跳回偏右的挂衣，框中心为 355.5 px（画面中心为 320 px）。两版均在 43.44 s 向右。该录像的四次出画没有显示趋势外推带来的差异。[两版逐次结果](../../results/hardware/video-policy-pair-20261211.csv)
+
+```bash
+take=runs/video-only/take-20261211T063935Z
+for policy in M2 M2-last; do
+  PYTHONPATH="$PWD/.runtime/tracker" python3 -m follow.video "$take/camera.avi" \
+    "$take/paired/$policy" --policy "$policy" --truth results/hardware/video-retake-20261211.csv
+done
+```
+
 ## 机位和标定
 
 1. 装壳后固定相机，取景覆盖全身和地面线，移开镜头前线缆。全景中用卷尺标出人、狗中心投影及 1 m 行走路线。手机段拍到实际脚步、底盘首次移动和完全停止。

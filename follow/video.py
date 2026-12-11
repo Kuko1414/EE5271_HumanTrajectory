@@ -27,8 +27,8 @@ def draw(frame, t, state, track, side):
     return view
 
 
-def predict(source, folder):
-    tracker, policy, arrow = PersonTracker(), Recovery("M2"), FirstSearch()
+def predict(source, folder, policy_name="M2"):
+    tracker, policy, arrow = PersonTracker(), Recovery(policy_name), FirstSearch()
     cap = cv2.VideoCapture(str(source))
     if not cap.isOpened():
         raise OSError(f"Could not open {source}")
@@ -108,9 +108,10 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("video", type=Path)
     p.add_argument("output", type=Path)
+    p.add_argument("--policy", choices=("M2", "M2-last"), default="M2")
     p.add_argument("--truth", type=Path, help="CSV of independently marked exit intervals")
     args = p.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
-    predictions = predict(args.video, args.output)
+    predictions = predict(args.video, args.output, args.policy)
     if args.truth:
         score(predictions, args.truth, args.output / "scores.csv")
