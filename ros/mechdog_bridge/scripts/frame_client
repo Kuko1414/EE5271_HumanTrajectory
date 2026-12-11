@@ -25,7 +25,8 @@ class FrameClient(Node):
         self.silence = self.declare_parameter("image_silence_s", 0.30).value
         self.use_yaw = self.declare_parameter("require_yaw", False).value
         self.client = self.create_client(FollowFrame, "/follow_frame")
-        self.image = self.range = None
+        self.images = deque(maxlen=16 if self.use_yaw else 1)
+        self.range = None
         self.headings = deque(maxlen=12)
         self.future = self.sent_stamp = None
         self.last_call = self.image_arrived = -math.inf
@@ -38,9 +39,10 @@ class FrameClient(Node):
         self.create_timer(0.04, self.tick, clock=Clock(clock_type=ClockType.STEADY_TIME))
 
     def image_cb(self, msg):
-        if self.image is None or msg.header.stamp != self.image.header.stamp:
+        capture = stamp_s(msg.header.stamp)
+        if not self.images or capture != self.images[-1][0]:
             self.image_arrived = time.monotonic()
-        self.image = msg
+            self.images.append((capture, msg))
 
     def range_cb(self, msg):
         self.range = msg
@@ -50,6 +52,18 @@ class FrameClient(Node):
             self.headings.append((stamp_s(msg.header.stamp), msg.vector.z))
         else:
             self.headings.clear()
+
+    def matched_image(self, now):
+        headings = [h for h in self.headings if 0 <= now-h[0] <= 0.60]
+        for capture, image in reversed(self.images):
+            if 0 <= now-capture <= self.age_limit:
+                if headings:
+                    sample, yaw = min(headings, key=lambda h: abs(h[0]-capture))
+                    if abs(sample-capture) <= 0.20:
+                        return image, sample, yaw
+                if not self.use_yaw:
+                    return image, None, math.nan
+        return None, None, math.nan
 
     def publish(self, state, header=None, reply=None):
         msg = FollowDecision()
@@ -70,17 +84,13 @@ class FrameClient(Node):
         now = self.get_clock().now().nanoseconds / 1e9
         def fresh(msg, limit):
             return msg is not None and 0 <= now-stamp_s(msg.header.stamp) <= limit
-        yaw = math.nan
-        if self.image is not None and self.headings:
-            capture = stamp_s(self.image.header.stamp)
-            sample, value = min(self.headings, key=lambda h: abs(h[0]-capture))
-            if abs(sample-capture) <= 0.20 and 0 <= now-sample <= 0.60:
-                yaw = value
-        if time.monotonic()-self.image_arrived > self.silence or not fresh(self.image, self.age_limit):
+        image, yaw_stamp, yaw = self.matched_image(now)
+        if (time.monotonic()-self.image_arrived > self.silence or not self.images
+                or not fresh(self.images[-1][1], self.age_limit)):
             blocked = "STALE_IMAGE"
         elif not fresh(self.range, 0.55) or not math.isfinite(self.range.range):
             blocked = "WAIT_RANGE"
-        elif self.use_yaw and not math.isfinite(yaw):
+        elif image is None:
             blocked = "WAIT_YAW"
         elif not self.client.service_is_ready():
             blocked = "WAIT_SERVICE"
@@ -88,7 +98,8 @@ class FrameClient(Node):
             blocked = None
 
         if self.future is not None:
-            if blocked or not 0 <= now-self.sent_stamp <= self.age_limit:
+            if (blocked or not 0 <= now-self.sent_stamp <= self.age_limit
+                    or (self.use_yaw and not 0 <= now-self.sent_yaw_stamp <= 0.60)):
                 self.usable = False
             if self.future.done():
                 reply = self.future.result()
@@ -111,12 +122,13 @@ class FrameClient(Node):
         if blocked:
             self.publish(blocked)
             return
-        stamp = stamp_s(self.image.header.stamp)
-        if stamp == self.sent_stamp or time.monotonic()-self.last_call < 0.115:
+        stamp = stamp_s(image.header.stamp)
+        if ((self.sent_stamp is not None and stamp <= self.sent_stamp <= now)
+                or time.monotonic()-self.last_call < 0.115):
             return
         request = FollowFrame.Request()
-        request.image, request.yaw, request.front_clearance = self.image, yaw, float(self.range.range)
-        self.sent_header, self.sent_stamp = self.image.header, stamp
+        request.image, request.yaw, request.front_clearance = image, yaw, float(self.range.range)
+        self.sent_header, self.sent_stamp, self.sent_yaw_stamp = image.header, stamp, yaw_stamp
         self.last_call, self.usable = time.monotonic(), True
         self.future = self.client.call_async(request)
 
