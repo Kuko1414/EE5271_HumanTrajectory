@@ -1,0 +1,5 @@
+event,start_s,end_s,side,window_end,first_arrow_in_episode_s,episode_side,arrow_minus_exit_s,episode_direction_result,first_new_arrow_in_window_s,new_arrow_in_window,window_result
+1,16.76,21.04,LEFT,reentry,15.96,LEFT,-0.80,correct,,,no_prediction
+2,27.88,36.6,RIGHT,reentry,27.48,RIGHT,-0.40,correct,,,no_prediction
+3,43.76,49.4,LEFT,reentry,43.44,RIGHT,-0.32,wrong,,,no_prediction
+4,55.24,75.08,RIGHT,clip_end,55.32,RIGHT,+0.08,correct,55.320,RIGHT,correct
