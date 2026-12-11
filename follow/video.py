@@ -5,6 +5,7 @@ import math
 from pathlib import Path
 
 import cv2
+import numpy as np
 
 from .config import FRAME_MS
 from .first_search import FirstSearch
@@ -27,8 +28,9 @@ def draw(frame, t, state, track, side):
     return view
 
 
-def predict(source, folder, policy_name="M2"):
+def predict(source, folder, policy_name="M2", gamma=1.0):
     tracker, policy, arrow = PersonTracker(), Recovery(policy_name), FirstSearch()
+    lut = np.rint(255 * (np.arange(256) / 255) ** gamma).astype(np.uint8) if gamma != 1 else None
     cap = cv2.VideoCapture(str(source))
     if not cap.isOpened():
         raise OSError(f"Could not open {source}")
@@ -67,6 +69,8 @@ def predict(source, folder, policy_name="M2"):
                 if slot == last_slot:
                     continue
                 last_slot = slot
+                if lut is not None:
+                    frame = cv2.LUT(frame, lut)
                 _, track = tracker.observe(frame)
                 # A fixed camera has constant relative yaw. Zero clearance disables forward travel.
                 state, _, w = policy.step(t, 0., 0., track, width, height)
@@ -109,9 +113,10 @@ if __name__ == "__main__":
     p.add_argument("video", type=Path)
     p.add_argument("output", type=Path)
     p.add_argument("--policy", choices=("M2", "M2-last"), default="M2")
+    p.add_argument("--gamma", type=float, default=1.0, help="Pixel exponent: below 1 brightens, above 1 darkens")
     p.add_argument("--truth", type=Path, help="CSV of independently marked exit intervals")
     args = p.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
-    predictions = predict(args.video, args.output, args.policy)
+    predictions = predict(args.video, args.output, args.policy, args.gamma)
     if args.truth:
         score(predictions, args.truth, args.output / "scores.csv")
