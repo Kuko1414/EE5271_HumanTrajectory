@@ -1,0 +1,157 @@
+#!/usr/bin/python3
+"""Translate ROS velocity commands into MechDog gaits and poll UART sensors."""
+import math
+import time
+
+import rclpy
+import serial
+from geometry_msgs.msg import Twist, Vector3Stamped
+from rclpy.clock import Clock, ClockType
+from rclpy.node import Node
+from sensor_msgs.msg import BatteryState, Range
+from std_msgs.msg import Bool, UInt8
+from std_srvs.srv import SetBool
+
+
+# Three range readings and two yaw readings per battery sample.
+QUERIES = (4, 7, 4, 6, 4, 7)
+
+
+def direction(cmd):
+    v, w = cmd.linear.x, cmd.angular.z
+    if any((cmd.linear.y, cmd.linear.z, cmd.angular.x, cmd.angular.y)):
+        return 0
+    if not (0.015 <= v <= 0.22 and abs(w) <= 0.55):
+        return 0
+    if abs(w) < 0.04:
+        return 3
+    if w > 0:
+        return 4 if w < 0.13 else 5
+    return 2 if w > -0.13 else 1
+
+
+class MechDog(Node):
+    def __init__(self):
+        super().__init__("mechdog_bridge")
+        device = self.declare_parameter("port", "/dev/ttyUSB0").value
+        self.port = serial.Serial(device, 9600, timeout=0, write_timeout=0.1, exclusive=True)
+        self.front_stop = self.declare_parameter("front_stop_m", 0.38).value
+        self.timeout = self.declare_parameter("command_timeout_s", 0.30).value
+        self.index = 0
+        self.pending = None
+        self.request_at = -math.inf
+        self.buf = bytearray()
+        self.clearance = math.nan
+        self.range_at = self.cmd_at = self.sent_at = -math.inf
+        self.cmd = self.gait = 0
+        self.armed = False
+        self.range_pub = self.create_publisher(Range, "/mechdog/front_range", 5)
+        self.attitude_pub = self.create_publisher(Vector3Stamped, "/mechdog/rpy", 5)
+        self.battery_pub = self.create_publisher(BatteryState, "/mechdog/battery", 5)
+        self.gait_pub = self.create_publisher(UInt8, "/mechdog/gait_command", 1)
+        self.arm_pub = self.create_publisher(Bool, "/mechdog/motion_enabled", 1)
+        self.create_subscription(Twist, "/cmd_vel", self.command, 1)
+        self.create_service(SetBool, "/mechdog/enable_motion", self.enable)
+        self.send_gait(0)
+        self.create_timer(0.025, self.tick, clock=Clock(clock_type=ClockType.STEADY_TIME))
+
+    def send_gait(self, code):
+        self.port.write(f"CMD|3|{code}|$".encode())
+        self.gait, self.sent_at = code, time.monotonic()
+        self.gait_pub.publish(UInt8(data=code))
+        self.arm_pub.publish(Bool(data=self.armed))
+
+    def enable(self, request, reply):
+        self.armed = request.data
+        self.cmd, self.cmd_at = 0, -math.inf
+        self.send_gait(0)
+        reply.success = True
+        reply.message = "Armed and waiting for a fresh command" if self.armed else "disarmed"
+        return reply
+
+    def command(self, msg):
+        self.cmd = direction(msg) if self.armed else 0
+        self.cmd_at = time.monotonic()
+        if self.cmd == 0 and self.gait:
+            self.send_gait(0)
+
+    def telemetry(self, code, values, now):
+        stamp = self.get_clock().now().to_msg()
+        if code == 4:
+            distance = values[0] / 1000
+            msg = Range()
+            msg.header.stamp, msg.header.frame_id = stamp, "front_sonar_link"
+            msg.radiation_type, msg.field_of_view = Range.ULTRASOUND, math.radians(15)
+            msg.min_range, msg.max_range = 0.02, 4.0
+            msg.range = distance if 0.02 <= distance <= 4.0 else math.nan
+            self.clearance, self.range_at = msg.range, now
+            self.range_pub.publish(msg)
+        elif code == 7:
+            msg = Vector3Stamped()
+            msg.header.stamp, msg.header.frame_id = stamp, "mechdog_imu_link"
+            msg.vector.x, msg.vector.y, msg.vector.z = map(math.radians, values)
+            self.attitude_pub.publish(msg)
+        elif code == 6:
+            msg = BatteryState()
+            msg.header.stamp, msg.header.frame_id = stamp, "base_link"
+            msg.voltage, msg.present = values[0] / 1000, True
+            msg.current = msg.temperature = msg.percentage = math.nan
+            msg.capacity = msg.charge = msg.design_capacity = math.nan
+            self.battery_pub.publish(msg)
+
+    def tick(self):
+        now = time.monotonic()
+        self.buf.extend(self.port.read(512))
+        while b"$" in self.buf:
+            frame, _, self.buf = self.buf.partition(b"$")
+            start = frame.rfind(b"CMD|")
+            if start < 0 or self.pending is None:
+                continue
+            fields = frame[start:].split(b"|")
+            count = 3 if self.pending == 7 else 1
+            if fields[1] != str(self.pending).encode() or len(fields) != count + 3 or fields[-1]:
+                continue
+            try:
+                values = [float(v) for v in fields[2:-1]]
+            except ValueError:
+                continue
+            self.telemetry(self.pending, values, now)
+            self.pending = None
+
+        drive = (self.armed and now - self.cmd_at < self.timeout and now - self.range_at < 0.55
+                 and self.clearance >= self.front_stop)
+        code = self.cmd if drive else 0
+        if code != self.gait or now - self.sent_at >= (0.12 if code else 1.0):
+            self.send_gait(code)
+        if now - self.request_at >= (0.32 if self.pending is not None else 0.075):
+            self.pending = QUERIES[self.index]
+            self.index = (self.index + 1) % len(QUERIES)
+            packet = "CMD|4|1|$" if self.pending == 4 else f"CMD|{self.pending}|$"
+            self.port.write(packet.encode())
+            self.request_at = now
+
+    def close(self):
+        self.armed = False
+        try:
+            for _ in range(3):
+                self.port.write(b"CMD|3|0|$")
+                time.sleep(0.06)
+        finally:
+            self.port.close()
+
+
+def main():
+    rclpy.init()
+    node = MechDog()
+    try:
+        rclpy.spin(node)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        node.close()
+        node.destroy_node()
+        rclpy.try_shutdown()
+
+
+if __name__ == "__main__":
+    main()

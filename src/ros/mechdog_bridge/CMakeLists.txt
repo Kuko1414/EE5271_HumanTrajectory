@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 3.8)
+project(mechdog_bridge)
+find_package(ament_cmake REQUIRED)
+install(PROGRAMS scripts/mechdog_node scripts/frame_client DESTINATION lib/${PROJECT_NAME})
+ament_package()

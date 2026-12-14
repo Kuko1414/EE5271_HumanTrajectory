@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Run the Jetson nodes together. Motion starts disabled.
+set -e
+cd "$(dirname "$0")/.."
+source /opt/ros/humble/setup.bash
+source .runtime/jetson/install/local_setup.bash
+export PYTHONPATH="$PWD/src:$PYTHONPATH"
+export OPENBLAS_NUM_THREADS=1
+policy=${MECHDOG_POLICY:-M2}
+require_yaw=true
+if [[ "$policy" == M0 ]]; then require_yaw=false; fi
+
+bridge="$(ros2 pkg prefix mechdog_bridge)/lib/mechdog_bridge"
+camera="$(ros2 pkg prefix usb_cam)/lib/usb_cam/usb_cam_node_exe"
+trap 'kill $(jobs -pr) 2>/dev/null || true; wait' EXIT
+"$camera" --ros-args -r __ns:=/camera -r __node:=front_camera \
+  -p video_device:="${CAMERA_DEVICE:-/dev/video0}" -p io_method:=mmap \
+  -p image_width:=640 -p image_height:=480 -p framerate:=30.0 \
+  -p pixel_format:=yuyv2rgb -p frame_id:=camera_optical_frame -p camera_name:=mechdog_front &
+"$bridge/mechdog_node" --ros-args -p port:="${MECHDOG_PORT:-/dev/ttyUSB0}" &
+.runtime/jetson/venv/bin/python -m follow.node "$policy" --ros-args -p image_gap_s:=0.35 &
+"$bridge/frame_client" --ros-args -p require_yaw:="$require_yaw" \
+  -r /follow/cmd_vel:="${MECHDOG_FOLLOW_OUTPUT:-/follow/cmd_vel}" &
+wait -n

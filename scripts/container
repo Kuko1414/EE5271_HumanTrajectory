@@ -1,19 +1,12 @@
 #!/usr/bin/env bash
 set -e
-cd "$(dirname "$0")/.."
-mounts=()
-# This ARM workstation runs the existing amd64 teaching image through FEX.
-if [[ $(uname -m) == aarch64 ]]; then
-  for path in /lib/aarch64-linux-gnu /lib/ld-linux-aarch64.so.1 /usr/bin/FEX /usr/bin/FEXServer; do
-    mounts+=(-v "$path:$path:ro")
-  done
-  mounts+=(-e FEX_ROOTFS=/ -e FEX_APP_DATA_LOCATION=/tmp/fex-data/)
-fi
-mkdir -p .runtime/home
-exec docker run --rm --init --platform linux/amd64 \
-  --user "$(id -u):$(id -g)" -e HOME=/project/.runtime/home -e USER=student \
-  --tmpfs /tmp/.X11-unix:mode=1777 -e ALSOFT_DRIVERS=null \
-  -e OPENBLAS_NUM_THREADS=1 -e OMP_NUM_THREADS=2 -e LP_NUM_THREADS=2 \
-  -e LIBGL_ALWAYS_SOFTWARE=1 -e ROS_LOCALHOST_ONLY=1 -e PYTHONDONTWRITEBYTECODE=1 \
-  "${mounts[@]}" -v "$PWD:/project" -w /project \
-  --entrypoint /bin/bash "${EE5271_SIM_IMAGE:-tmp-user-ros-lab:humble-r2025a}" "$@"
+source /opt/ros/humble/setup.bash
+source /project/install/setup.bash
+export SCENE="$1" POLICY="$2"
+python3 -m follow.node "$POLICY" &
+read -r display < <(Xvfb -displayfd 1 -screen 0 1024x768x24 -nolisten tcp)
+export DISPLAY=":$display"
+"$WEBOTS_HOME/webots" --batch --mode=fast --minimize --no-rendering --stdout --stderr \
+    /project/sim/worlds/follow.wbt &
+exec "$WEBOTS_HOME/webots-controller" --protocol=tcp --ip-address=127.0.0.1 \
+    --port=1234 --robot-name=follower /project/sim/controllers/trial/trial.py

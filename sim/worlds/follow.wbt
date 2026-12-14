@@ -1,7 +1,7 @@
 #VRML_SIM R2025a utf8
 EXTERNPROTO "../protos/Wheel.proto"
 EXTERNPROTO "../protos/LabBlock.proto"
-EXTERNPROTO "../../.runtime/pedestrian/Pedestrian.proto"
+EXTERNPROTO "../protos/Pedestrian.proto"
 
 DEF WORLD WorldInfo {
   title "EE5271 Robotics Teaching Wing"
@@ -17,7 +17,7 @@ DEF FLOOR Solid {
   translation 5 0 -0.05
   children [
     Shape {
-      appearance PBRAppearance { baseColorMap ImageTexture { url "../../.runtime/pedestrian/parquet.jpg" }
+      appearance PBRAppearance { baseColorMap ImageTexture { url "../protos/parquet.jpg" }
         textureTransform TextureTransform { scale 14 2.5 } roughness 1 metalness 0 }
       geometry Box { size 18 3.3 0.1 }
     }

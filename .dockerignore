@@ -1,0 +1,17 @@
+**
+!scripts/
+!scripts/setup
+!scripts/container
+!src/
+!src/ros/
+!src/ros/recovery_interfaces/
+!src/ros/recovery_interfaces/**
+!src/follow/
+!src/follow/*.py
+!src/follow/LICENSE
+!models/
+!models/**
+!sim/
+!sim/**
+**/__pycache__/
+**/.*.wbproj

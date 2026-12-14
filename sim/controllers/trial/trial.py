@@ -1,4 +1,3 @@
-import csv
 import json
 import os
 from array import array
@@ -12,7 +11,7 @@ from controller import Supervisor
 from rclpy.node import Node
 from recovery_interfaces.srv import FollowFrame
 
-from follow.scenarios import FORMAL, PILOTS
+from follow.scenarios import SCENES
 from follow.score import score
 from follow.config import AXLE_LENGTH, FRAME_MS, UNSAFE_RANGE, WHEEL_RADIUS
 
@@ -66,8 +65,9 @@ def overlay(video, bgra, decision, t, label):
 
 def main():
     scene_name, policy = os.environ["SCENE"], os.environ["POLICY"]
-    scenario = (FORMAL | PILOTS)[scene_name]
-    out = Path(os.environ["RUN_DIR"])
+    scenario = SCENES[scene_name]
+    out = Path("/project/output") / f"{scene_name}-{policy}"
+    out.mkdir(parents=True, exist_ok=True)
     robot = Supervisor()
     base = robot.getSelf()
     scene = Scene(robot, scenario)
@@ -86,10 +86,8 @@ def main():
     client = node.create_client(FollowFrame, "follow_frame")
     client.wait_for_service()
     width, height = camera.getWidth(), camera.getHeight()
-    video = None
-    if os.environ["RECORD"] == "1":
-        video = cv2.VideoWriter(str(out / "demo.mp4"), cv2.VideoWriter_fourcc(*"mp4v"),
-                                1000 / FRAME_MS, (width, height + 48))
+    video = cv2.VideoWriter(str(out / "demo.mp4"), cv2.VideoWriter_fourcc(*"mp4v"),
+                            1000 / FRAME_MS, (width, height + 48))
     rows = []
     tick_ms = int(robot.getBasicTimeStep())
     for body in (base, *obstacles):
@@ -124,27 +122,20 @@ def main():
         right.setVelocity((v + AXLE_LENGTH * w / 2) / WHEEL_RADIUS)
         distance = dist(base.getPosition()[:2], scene.person.getPosition()[:2])
         fresh = reply.track_id >= 0
-        row = dict(t=t, state=reply.state, detected=reply.detected, track_id=reply.track_id,
-                   on_target=fresh and on_person(camera, scene.person.getId(), reply.box),
-                   error=(reply.box[0] + reply.box[2]) / (2 * width) - 0.5 if fresh else None,
-                   range_m=distance, yaw=req.yaw, clearance_m=req.front_clearance,
-                   v=v, w=w, collision=collision, unsafe=reply.state == "FOLLOW" and distance < UNSAFE_RANGE,
-                   inference_ms=round(reply.inference_ms, 2))
-        rows.append(row)
-        if video:
-            bgra = np.frombuffer(pixels, np.uint8).reshape(height, width, 4)
-            overlay(video, bgra, reply, t, f"{policy} {scene_name}")
-    if video:
-        video.release()
-    with (out / "frames.csv").open("w", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=rows[0])
-        writer.writeheader()
-        writer.writerows(rows)
-    seed = robot.getFromDef("WORLD").getField("randomSeed").getSFInt32()
-    result = dict(scenario=scene_name, policy=policy, seed=seed, frame_period_ms=FRAME_MS,
-                  disturbance_end_s=scenario.end, **score(rows, scenario))
+        rows.append(dict(
+            t=t, state=reply.state, track_id=reply.track_id,
+            on_target=fresh and on_person(camera, scene.person.getId(), reply.box),
+            error=(reply.box[0] + reply.box[2]) / (2 * width) - 0.5,
+            range_m=distance, collision=collision,
+            unsafe=reply.state == "FOLLOW" and distance < UNSAFE_RANGE,
+        ))
+        bgra = np.frombuffer(pixels, np.uint8).reshape(height, width, 4)
+        overlay(video, bgra, reply, t, f"{policy} {scene_name}")
+    video.release()
+    result = dict(scenario=scene_name, policy=policy, **score(rows, scenario))
     (out / "result.json").write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps(result), flush=True)
+    node.destroy_node()
     rclpy.shutdown()
     robot.simulationQuit(0)
     robot.step(tick_ms)

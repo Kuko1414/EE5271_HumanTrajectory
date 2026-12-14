@@ -1,26 +1,12 @@
 #!/usr/bin/env bash
+# Local copies let Webots open the world without network access at runtime.
 set -e
-cd "$(dirname "$0")/.."
-test -f .env || cp .env.example .env
-mkdir -p .runtime/{tracker,pedestrian}
-base=https://raw.githubusercontent.com
-sort_url="$base/abewley/sort/2236dff5019565958b84df7d871d41cc1db58ac7"
-curl -fsSL "$sort_url/sort.py" -o .runtime/tracker/upstream.py
-# Use the tracker library without upstream's Tk/Matplotlib MOT demo.
-sed -e '/^import matplotlib/d' -e '/^matplotlib.use/d' -e '/^from skimage/d' \
-    -e '/^def parse_args()/,$d' .runtime/tracker/upstream.py > .runtime/tracker/sort.py
-curl -fsSL "$sort_url/LICENSE" -o .runtime/tracker/LICENSE
-ped="$base/cyberbotics/webots/R2025a/projects/humans/pedestrian/protos"
-curl -fsSL "$ped/Pedestrian.proto" -o .runtime/pedestrian/Pedestrian.proto
-sed -n 's/^EXTERNPROTO "\(.*\)"/\1/p' .runtime/pedestrian/Pedestrian.proto |
-  while read -r name; do curl -fsSL "$ped/$name" -o ".runtime/pedestrian/$name"; done
-curl -fsSL "$base/cyberbotics/webots/R2025a/projects/appearances/protos/textures/parquetry/light_strip_parquetry_base_color.jpg" -o .runtime/pedestrian/parquet.jpg
-exec scripts/container -c '
-  set -e
-  source /opt/ros/humble/setup.bash
-  export UV_PROJECT_ENVIRONMENT=/project/.runtime/venv
-  uv venv --allow-existing --system-site-packages --python /usr/bin/python3 "$UV_PROJECT_ENVIRONMENT"
-  uv sync --locked --group simulation --python /usr/bin/python3
-  cd .runtime
-  colcon build --base-paths /project/ros --cmake-args -DBUILD_TESTING=OFF
-'
+root=https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects
+ped=$root/humans/pedestrian/protos
+mkdir -p sim/protos
+cd sim/protos
+curl -fsSL --retry 3 "$ped/Pedestrian.proto" -o Pedestrian.proto
+sed -n 's/^EXTERNPROTO "\(.*\)"/\1/p' Pedestrian.proto | while read -r name; do
+    curl -fsSL --retry 3 "$ped/$name" -o "$name"
+done
+curl -fsSL --retry 3 "$root/appearances/protos/textures/parquetry/light_strip_parquetry_base_color.jpg" -o parquet.jpg

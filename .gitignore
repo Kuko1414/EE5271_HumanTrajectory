@@ -1,7 +1,8 @@
-.runtime/
 .env
+.runtime/
 .venv/
-runs/
+.vscode/
+output/
 __pycache__/
-*.pyc
-sim/worlds/.*.wbproj
+*.py[cod]
+*.wbproj

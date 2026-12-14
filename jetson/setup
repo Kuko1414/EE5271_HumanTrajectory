@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Build the camera and ROS interfaces on a Jetson with ROS 2 Humble.
+set -e
+cd "$(dirname "$0")/.."
+root=$PWD
+source /opt/ros/humble/setup.bash
+mkdir -p .runtime/jetson/src
+cd .runtime/jetson
+/usr/bin/python3 -m venv --system-site-packages venv
+venv/bin/python -m pip install --no-deps filterpy==1.4.5
+
+# Backport ros-drivers/usb_cam#267 so image timestamps line up with IMU samples.
+if grep -q '<version>0.8.1</version>' "$(ros2 pkg prefix usb_cam)/share/usb_cam/package.xml"; then
+  mkdir -p src/usb_cam
+  curl -fsSL https://codeload.github.com/ros-drivers/usb_cam/tar.gz/refs/tags/0.8.1 -o camera.tar.gz
+  echo 'c2492808bf7b7f7df65f15b361f9b5707f80e40c9eea035d20961244d86e6875  camera.tar.gz' | sha256sum -c
+  tar xzf camera.tar.gz --strip-components=1 -C src/usb_cam
+  sed -i 's@epoch_time.tv_usec / 1000.0@epoch_time.tv_usec@' src/usb_cam/include/usb_cam/utils.hpp
+fi
+MAKEFLAGS=-j2 colcon build --base-paths "$root/src/ros" src --cmake-args -DBUILD_TESTING=OFF -DCMAKE_BUILD_TYPE=Release
