@@ -10,17 +10,23 @@ We built a ROS 2 controller for a simulated wheeled robot and a MechDog quadrupe
 
 ## Demo
 
-**Turning a corner in Webots**
+**Webots · Three synchronized views (3×)**
 
-Watch the three robots respond to the same right turn. The panels show waiting, a fixed scan and a scan guided by recent motion.
+The front camera shows what the robot detects. The rear and overhead views show how it responds during straight walking, a right turn, a long occlusion and a leftward crossing.
 
-https://github.com/user-attachments/assets/306bddee-d9da-4948-bbc7-5a5f56c3b1b9
+https://github.com/user-attachments/assets/96659a88-fb07-4602-b675-0d670699203b
+
+**Webots · Leftward crossing (1×)**
+
+A pedestrian crosses behind a screen from right to left. Using only the last observed bearing, M2-last searches right first. M2 also uses recent motion, so it searches left and finds the pedestrian sooner.
+
+https://github.com/user-attachments/assets/6bfa41fb-6330-44ab-a85c-c22c7fa49660
 
 **MechDog in the lab**
 
-The two panels show separate recordings. The left shows the robot following a person. The right shows the onboard camera and tracking state. The arrow predicts where to look. MechDog stands still during search and walks once it confirms the track.
+In the left panel (3×), MechDog follows a person moving side to side. The straight walk starts at 0:20. The right panel (1×) shows a separate onboard recording. The green box marks the person detected by YOLO. The yellow arrow shows the predicted search direction while MechDog stands still.
 
-https://github.com/user-attachments/assets/6e244562-7b33-46e1-adbc-bb2424c0ea49
+https://github.com/user-attachments/assets/52e87f3b-378a-47e0-8458-52cf073f1266
 
 | 3D-printed Jetson enclosure | Assembled MechDog |
 |:---:|:---:|
